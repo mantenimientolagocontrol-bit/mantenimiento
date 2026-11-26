@@ -1,0 +1,3296 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0F4C81" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="ClimaBase" />
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230F4C81'/%3E%3Cg stroke='%23ffffff' stroke-width='28' stroke-linecap='round' fill='none'%3E%3Cline x1='256' y1='96' x2='256' y2='416'/%3E%3Cline x1='117' y1='176' x2='395' y2='336'/%3E%3Cline x1='117' y1='336' x2='395' y2='176'/%3E%3Cpolyline points='216,136 256,176 296,136'/%3E%3Cpolyline points='216,376 256,336 296,376'/%3E%3Cpolyline points='136,226 186,216 176,166'/%3E%3Cpolyline points='376,286 326,296 336,346'/%3E%3Cpolyline points='176,346 186,296 136,286'/%3E%3Cpolyline points='336,166 326,216 376,226'/%3E%3C/g%3E%3C/svg%3E" />
+    <title>ClimaBase CUPI · Gestión de Climatización</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
+    <style>
+      :root {
+        --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      }
+      body {
+        font-family: var(--font-sans);
+        background-color: #f4f6f9;
+        color: #0f172a;
+        -webkit-tap-highlight-color: transparent;
+      }
+      h1, h2, h3, .font-display {
+        font-family: var(--font-display);
+      }
+      .font-mono {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+      }
+      .tabular-nums {
+        font-variant-numeric: tabular-nums;
+      }
+      .pb-safe {
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+      @media print {
+        .no-print {
+          display: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body class="min-h-dvh flex flex-col bg-[#F4F6F9] text-slate-900 antialiased">
+    <!-- Barra superior -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 no-print">
+      <div class="max-w-7xl mx-auto px-4 lg:px-6 h-12 lg:h-16 flex items-center justify-between gap-4 lg:gap-8">
+        <button
+          id="brand-home-btn"
+          type="button"
+          class="font-display text-base lg:text-lg font-extrabold tracking-tight text-slate-900 whitespace-nowrap shrink-0 text-left"
+        >
+          ClimaBase
+        </button>
+
+        <nav class="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-600" aria-label="Navegación escritorio">
+          <button
+            type="button"
+            data-nav-tab="equipos"
+            class="desktop-nav-btn py-1 border-b-2 border-[#0F4C81] text-slate-900 font-semibold transition-colors whitespace-nowrap shrink-0"
+          >
+            Equipos
+          </button>
+          <button
+            type="button"
+            data-nav-tab="alertas"
+            id="desktop-nav-alertas"
+            class="desktop-nav-btn py-1 border-b-2 border-transparent hover:text-slate-900 transition-colors whitespace-nowrap shrink-0"
+          >
+            Alertas (0)
+          </button>
+          <button
+            type="button"
+            data-nav-tab="reportes"
+            class="desktop-nav-btn py-1 border-b-2 border-transparent hover:text-slate-900 transition-colors whitespace-nowrap shrink-0"
+          >
+            Reportes
+          </button>
+          <button
+            type="button"
+            data-nav-tab="sincronizacion"
+            id="desktop-nav-sync"
+            class="desktop-nav-btn py-1 border-b-2 border-transparent hover:text-slate-900 transition-colors whitespace-nowrap shrink-0"
+          >
+            Sincronización
+          </button>
+        </nav>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            id="btn-new-equipment"
+            type="button"
+            class="inline-flex items-center justify-center gap-1.5 min-h-[38px] lg:min-h-[42px] px-3 lg:px-4 py-1.5 rounded-xl bg-[#0F4C81] text-white text-xs lg:text-sm font-semibold hover:bg-[#0C3D68] transition-colors whitespace-nowrap shrink-0"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14" />
+            </svg>
+            <span>Cargar equipo</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Barra de estado de conexión y cola offline -->
+    <div id="offline-banner" class="hidden border-b px-4 py-2 text-xs font-medium bg-amber-50 border-amber-200 text-amber-950 no-print">
+      <div class="max-w-7xl mx-auto w-full flex items-center justify-between gap-3">
+        <span id="offline-banner-text">Sin conexión · Trabajando con base local</span>
+        <button id="btn-banner-sync" type="button" class="hidden underline font-semibold whitespace-nowrap shrink-0">
+          Sincronizar ahora
+        </button>
+      </div>
+    </div>
+
+    <!-- Contenido principal -->
+    <main class="flex-1 w-full max-w-7xl mx-auto px-4 lg:px-6 pt-4 pb-24 lg:pb-10">
+      <div id="toast-box" class="hidden mb-4 p-3 rounded-xl bg-slate-900 text-white text-xs font-medium flex items-center justify-between gap-2 shadow-lg no-print">
+        <span id="toast-text"></span>
+        <button id="toast-close" type="button" class="text-slate-300 hover:text-white" aria-label="Cerrar aviso">✕</button>
+      </div>
+
+      <!-- Vista Equipos -->
+      <section id="view-equipos" class="space-y-4"></section>
+
+      <!-- Vista Alertas -->
+      <section id="view-alertas" class="hidden space-y-4"></section>
+
+      <!-- Vista Reportes -->
+      <section id="view-reportes" class="hidden space-y-4"></section>
+
+      <!-- Vista Sincronización y Respaldo -->
+      <section id="view-sincronizacion" class="hidden space-y-4"></section>
+    </main>
+
+    <!-- Barra de navegación inferior móvil (Zona del pulgar) -->
+    <nav
+      aria-label="Navegación principal móvil"
+      class="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 pb-safe no-print"
+    >
+      <div class="grid grid-cols-4 h-14 items-center">
+        <button
+          type="button"
+          data-nav-tab="equipos"
+          class="mobile-nav-btn min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-[#0F4C81] font-bold"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="8" />
+            <path stroke-linecap="round" d="m21 21-4.3-4.3" />
+          </svg>
+          <span class="text-[10px] tracking-tight">Equipos</span>
+        </button>
+
+        <button
+          type="button"
+          data-nav-tab="alertas"
+          class="mobile-nav-btn relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium"
+        >
+          <div class="relative">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" />
+            </svg>
+            <span
+              id="mobile-alerts-badge"
+              class="hidden absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white font-mono text-[10px] font-bold flex items-center justify-center"
+            ></span>
+          </div>
+          <span class="text-[10px] tracking-tight">Alertas</span>
+        </button>
+
+        <button
+          type="button"
+          data-nav-tab="reportes"
+          class="mobile-nav-btn min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14 2v6h6M16 13H8M16 17H8M10 9H8" />
+          </svg>
+          <span class="text-[10px] tracking-tight">Reportes</span>
+        </button>
+
+        <button
+          type="button"
+          data-nav-tab="sincronizacion"
+          class="mobile-nav-btn relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium"
+        >
+          <div class="relative">
+            <svg id="mobile-sync-icon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
+            </svg>
+            <span
+              id="mobile-pending-badge"
+              class="hidden absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-slate-950 font-mono text-[10px] font-bold flex items-center justify-center"
+            ></span>
+          </div>
+          <span class="text-[10px] tracking-tight">Conexión</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Input oculto para importar respaldo JSON -->
+    <input id="import-json-input" type="file" accept="application/json,.json" class="hidden" />
+
+    <!-- Contenedor para modales dinámicos -->
+    <div id="modal-root" class="no-print"></div>
+
+    <script>
+      (function () {
+        'use strict';
+
+        // =========================================================================
+        // 1. CONFIGURACIÓN DE GOOGLE SHEETS (APPS SCRIPT) Y SEGURIDAD DE ELIMINACIÓN
+        // =========================================================================
+        var DEFAULT_SHEETS_URL =
+          'https://script.google.com/macros/s/AKfycbxgDaHhxEZvhnUnmu4MEZogcU1uI1d0Sz0TsxENSueMyYXungyC6y_qp7nLVxnnD1t5Qg/exec';
+        // Clave por defecto para eliminar fichas (configurable desde la pestaña Sincronización)
+        var DEFAULT_DELETE_PIN = '1958';
+
+        var STORAGE_KEY = 'climabase_cupi_store_v2';
+        var IDB_NAME = 'climabase_cupi_html_db_v2';
+        var IDB_STORE = 'vault';
+
+        // =========================================================================
+        // 2. UTILIDADES, FECHAS, COLORES Y ESCAPE HTML
+        // =========================================================================
+        function escapeHtml(str) {
+          return String(str == null ? '' : str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+        }
+
+        function isoToday() {
+          return new Date().toISOString().slice(0, 10);
+        }
+
+        function isoDaysOffset(days) {
+          var d = new Date();
+          d.setDate(d.getDate() + days);
+          return d.toISOString().slice(0, 10);
+        }
+
+        function addDaysIso(baseDate, days) {
+          var d = baseDate ? new Date(baseDate + 'T12:00:00Z') : new Date();
+          if (isNaN(d.getTime())) return isoDaysOffset(days);
+          d.setUTCDate(d.getUTCDate() + Number(days || 0));
+          return d.toISOString().slice(0, 10);
+        }
+
+        function daysBetweenToday(targetIsoDate) {
+          if (!targetIsoDate) return 999;
+          var today = new Date(isoToday() + 'T12:00:00Z').getTime();
+          var target = new Date(targetIsoDate + 'T12:00:00Z').getTime();
+          return Math.round((target - today) / (1000 * 60 * 60 * 24));
+        }
+
+        function formatShortDate(isoDate) {
+          if (!isoDate) return 'Sin registro';
+          var parts = String(isoDate).slice(0, 10).split('-');
+          if (parts.length !== 3) return isoDate;
+          return parts[2] + '/' + parts[1] + '/' + parts[0];
+        }
+
+        function normalizeCupi(raw) {
+          return String(raw || '')
+            .trim()
+            .toUpperCase()
+            .replace(/\s+/g, '-');
+        }
+
+        function matchesSearchQuery(eq, rawQuery) {
+          var q = String(rawQuery || '').trim().toLowerCase();
+          if (!q) return true;
+
+          var cupiLower = String(eq.cupi || '').toLowerCase();
+          var ubic = [eq.edificio, eq.sector, eq.lugarAsignado, eq.rutaOrden].filter(Boolean).join(' ').toLowerCase();
+          var tipoLower = String(eq.tipo || '').toLowerCase();
+          var modeloLower = String(eq.modelo || '').toLowerCase();
+          var marcaLower = ((eq.datosPlaca && eq.datosPlaca.marca) || '').toLowerCase();
+
+          if (
+            cupiLower.indexOf(q) !== -1 ||
+            ubic.indexOf(q) !== -1 ||
+            tipoLower.indexOf(q) !== -1 ||
+            modeloLower.indexOf(q) !== -1 ||
+            marcaLower.indexOf(q) !== -1
+          ) {
+            return true;
+          }
+
+          // Permitir buscar solo por el número del CUPI (ej: "00001" o "1" para "CUPI-00001" o "CUPI-B001")
+          var digitsQuery = q.replace(/\D+/g, '');
+          if (digitsQuery) {
+            var cupiDigits = cupiLower.replace(/\D+/g, '');
+            if (cupiDigits.indexOf(digitsQuery) !== -1) return true;
+            var qNoZeros = digitsQuery.replace(/^0+/, '') || '0';
+            var cupiNoZeros = cupiDigits.replace(/^0+/, '') || '0';
+            if (cupiNoZeros === qNoZeros) return true;
+          }
+
+          return false;
+        }
+
+        var EQUIPMENT_TYPES = [
+          'Cassette',
+          'Split',
+          'Inverter',
+          'Aire-Ventana',
+          'Cámara Frigorífica',
+          'Heladera Comercial',
+          'Heladera Vitrina',
+          'Heladera Familiar',
+          'Piso-Techo',
+          'Roof Top',
+          'Central / VRF',
+          'Portátil / Otro',
+        ];
+
+        var STANDARD_TASKS = [
+          'Limpieza de filtros de aire',
+          'Lavado de serpentina evaporadora',
+          'Limpieza de unidad condensadora exterior',
+          'Control de presión de refrigerante (baja/alta)',
+          'Verificación de drenaje / deshielo y burletes',
+          'Control de consumo eléctrico y borneras',
+          'Medición de salto térmico / temp. cámara',
+          'Verificación de Filtros Absolutos',
+          'Verificación de Prefiltros',
+          'Control Flujo de aire',
+          'Limpieza de Recinto',
+        ];
+
+        var STATUS_THEMES = {
+          funcionando: {
+            label: 'Funcionando',
+            shortLabel: 'Operativo',
+            headerBg: 'bg-emerald-600',
+            headerText: 'text-white',
+            cardSurface: 'bg-emerald-50/75',
+            cardBorder: 'border-emerald-300',
+            badgeBg: 'bg-emerald-600',
+            badgeText: 'text-white',
+            pdfFill: [209, 250, 229],
+            pdfText: [6, 95, 70],
+          },
+          error: {
+            label: 'Error / Falla',
+            shortLabel: 'Error',
+            headerBg: 'bg-rose-600',
+            headerText: 'text-white',
+            cardSurface: 'bg-rose-50/80',
+            cardBorder: 'border-rose-300',
+            badgeBg: 'bg-rose-600',
+            badgeText: 'text-white',
+            pdfFill: [254, 226, 226],
+            pdfText: [153, 27, 27],
+          },
+          mantenimiento: {
+            label: 'En mantenimiento',
+            shortLabel: 'Mantenimiento',
+            headerBg: 'bg-amber-400',
+            headerText: 'text-slate-950',
+            cardSurface: 'bg-amber-50/85',
+            cardBorder: 'border-amber-300',
+            badgeBg: 'bg-amber-400',
+            badgeText: 'text-slate-950',
+            pdfFill: [254, 243, 199],
+            pdfText: [146, 64, 14],
+          },
+          baja: {
+            label: 'Dado de baja',
+            shortLabel: 'Dado de baja',
+            headerBg: 'bg-slate-600',
+            headerText: 'text-white',
+            cardSurface: 'bg-slate-100',
+            cardBorder: 'border-slate-300',
+            badgeBg: 'bg-slate-600',
+            badgeText: 'text-white',
+            pdfFill: [226, 232, 240],
+            pdfText: [51, 65, 85],
+          },
+        };
+
+        function getStatusIconSvg(status, sizeCls) {
+          var cls = sizeCls || 'w-4 h-4 shrink-0';
+          if (status === 'funcionando') {
+            return '<svg class="' + cls + '" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path stroke-linecap="round" stroke-linejoin="round" d="m9 11 3 3L22 4"/></svg>';
+          }
+          if (status === 'error') {
+            return '<svg class="' + cls + '" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
+          }
+          if (status === 'mantenimiento') {
+            return '<svg class="' + cls + '" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>';
+          }
+          return '<svg class="' + cls + '" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18.36 6.64A9 9 0 0 1 20.77 15M6.16 6.16a9 9 0 1 0 12.68 12.68M12 2v4M2 2l20 20"/></svg>';
+        }
+
+        function renderStatusBadgeHtml(status, size) {
+          var theme = STATUS_THEMES[status] || STATUS_THEMES.funcionando;
+          var pad = size === 'md' ? 'px-3 py-1.5 text-xs' : 'px-2 py-1 text-[11px]';
+          var iconSize = size === 'md' ? 'w-4 h-4 shrink-0' : 'w-3.5 h-3.5 shrink-0';
+          return (
+            '<span class="inline-flex items-center gap-1.5 font-semibold whitespace-nowrap shrink-0 rounded-md ' +
+            theme.badgeBg +
+            ' ' +
+            theme.badgeText +
+            ' ' +
+            pad +
+            '">' +
+            getStatusIconSvg(status, iconSize) +
+            '<span>' +
+            escapeHtml(theme.label) +
+            '</span></span>'
+          );
+        }
+
+        // =========================================================================
+        // 3. DATOS INICIALES DE MUESTRA OPERATIVA (SE PUEDEN LIMPIAR EN UN CLIC)
+        // =========================================================================
+        function createSeedDatabase() {
+          var nowIso = new Date().toISOString();
+          var monthPrefix = nowIso.slice(0, 7);
+          return {
+            equipment: [
+              {
+                cupi: 'CUPI-B001',
+                edificio: 'Edificio B',
+                sector: 'Planta Baja · Sector Cocina / Refrigeración',
+                tipo: 'Cámara Frigorífica',
+                modelo: 'Carrier ColdRoom 4.5 HP',
+                modeloUE: 'Carrier 38YC-048 Condensadora',
+                fechaInstalacion: '2023-05-10',
+                lugarAsignado: 'Edificio B · Cámara Conservación N° 1',
+                estado: 'funcionando',
+                frecuenciaPreventivoDias: 60,
+                ultimoMantenimiento: isoDaysOffset(-40),
+                proximoMantenimiento: isoDaysOffset(20),
+                rutaOrden: 'B-01',
+                datosPlaca: {
+                  marca: 'Carrier',
+                  numeroSerie: 'CCR-884120-CF',
+                  capacidad: '13500 Frigorías (4.5 HP)',
+                  refrigerante: 'R-404A',
+                  voltaje: '380V Trifásico ~ 50Hz',
+                  corrienteNominal: '8.9 A / fase',
+                  potenciaElectrica: '4850 W',
+                  eficiencia: 'Clase A',
+                },
+                observacionesGenerales: 'Cámara de conservación operativa. Controlar burlete de puerta y deshielo.',
+                createdAt: '2023-05-10T10:00:00.000Z',
+                updatedAt: nowIso,
+                updatedBy: 'Operario de Turno',
+              },
+              {
+                cupi: 'CUPI-B002',
+                edificio: 'Edificio B',
+                sector: 'Piso 1 · Ala Este',
+                tipo: 'Cassette',
+                modelo: 'Daikin SkyAir FCQ100',
+                modeloUE: 'Daikin RZQG100L',
+                fechaInstalacion: '2024-02-18',
+                lugarAsignado: 'Edificio B · Piso 1 · Consultorios Externos',
+                estado: 'error',
+                frecuenciaPreventivoDias: 90,
+                ultimoMantenimiento: isoDaysOffset(-95),
+                proximoMantenimiento: isoDaysOffset(-5),
+                rutaOrden: 'B-02',
+                datosPlaca: {
+                  marca: 'Daikin',
+                  numeroSerie: 'DAI-310944-CS',
+                  capacidad: '8600 Frigorías (34000 BTU)',
+                  refrigerante: 'R-32',
+                  voltaje: '220V ~ 50Hz',
+                  corrienteNominal: '12.1 A',
+                  potenciaElectrica: '2640 W',
+                  eficiencia: 'Inverter A++',
+                },
+                observacionesGenerales: 'Bomba de condensado con aviso de falla en drenaje.',
+                createdAt: '2024-02-18T09:15:00.000Z',
+                updatedAt: nowIso,
+                updatedBy: 'Operario de Turno',
+              },
+              {
+                cupi: 'CUPI-A001',
+                edificio: 'Edificio A',
+                sector: 'Planta Baja · Guardia y Farmacia',
+                tipo: 'Heladera Comercial',
+                modelo: 'Briket Vertical 2 Puertas',
+                modeloUE: 'Unidad hermética integrada',
+                fechaInstalacion: '2022-09-12',
+                lugarAsignado: 'Edificio A · Farmacia · Conservación Insumos',
+                estado: 'mantenimiento',
+                frecuenciaPreventivoDias: 60,
+                ultimoMantenimiento: isoDaysOffset(-62),
+                proximoMantenimiento: isoDaysOffset(-2),
+                rutaOrden: 'A-01',
+                datosPlaca: {
+                  marca: 'Briket',
+                  numeroSerie: 'BRK-552019-HC',
+                  capacidad: '920 Litros (+2°C a +8°C)',
+                  refrigerante: 'R-134a',
+                  voltaje: '220V ~ 50Hz',
+                  corrienteNominal: '4.1 A',
+                  potenciaElectrica: '680 W',
+                  eficiencia: 'Clase A',
+                },
+                observacionesGenerales: 'Limpieza de condensador aletado y calibración de termostato digital.',
+                createdAt: '2022-09-12T11:30:00.000Z',
+                updatedAt: nowIso,
+                updatedBy: 'Operario de Turno',
+              },
+              {
+                cupi: 'CUPI-A002',
+                edificio: 'Edificio A',
+                sector: 'Piso 2 · Administración',
+                tipo: 'Inverter',
+                modelo: 'Surrey 553AIQ1801F',
+                modeloUE: 'Surrey 553AOQ1801F',
+                fechaInstalacion: '2024-07-02',
+                lugarAsignado: 'Edificio A · Piso 2 · Dirección Médica',
+                estado: 'funcionando',
+                frecuenciaPreventivoDias: 90,
+                ultimoMantenimiento: isoDaysOffset(-20),
+                proximoMantenimiento: isoDaysOffset(70),
+                rutaOrden: 'A-02',
+                datosPlaca: {
+                  marca: 'Surrey',
+                  numeroSerie: 'SRY-984210-INV',
+                  capacidad: '4500 Frigorías (18000 BTU)',
+                  refrigerante: 'R-410A',
+                  voltaje: '220V ~ 50Hz',
+                  corrienteNominal: '7.8 A',
+                  potenciaElectrica: '1720 W',
+                  eficiencia: 'Inverter A++',
+                },
+                observacionesGenerales: 'Equipo funcionando sin novedades.',
+                createdAt: '2024-07-02T12:00:00.000Z',
+                updatedAt: nowIso,
+                updatedBy: 'Operario de Turno',
+              },
+            ],
+            maintenances: [
+              {
+                id: 'mnt-a002-01',
+                cupi: 'CUPI-A002',
+                fecha: isoDaysOffset(-20),
+                proximaFecha: isoDaysOffset(70),
+                tecnico: 'Operario de Turno',
+                tareasRealizadas: [
+                  'Limpieza de filtros de aire',
+                  'Control de consumo eléctrico y borneras',
+                ],
+                observaciones: 'Salto térmico 11.5 °C. Sin observaciones.',
+                presionBaja: '122 PSI',
+                presionAlta: '360 PSI',
+                consumoAmperes: '7.1 A',
+                tempRetorno: '24.5 °C',
+                tempInyeccion: '13.0 °C',
+                createdAt: monthPrefix + '-02T10:30:00.000Z',
+              },
+            ],
+            incidents: [
+              {
+                id: 'inc-b002-01',
+                cupi: 'CUPI-B002',
+                fecha: isoDaysOffset(-1),
+                hora: '11:15',
+                severidad: 'critica',
+                estadoIncidencia: 'abierta',
+                titulo: 'Alarma de drenaje / corte por condensado',
+                descripcion: 'La unidad interior detiene climatización y parpadea indicador de drenaje.',
+                tecnico: 'Operario de Turno',
+                createdAt: nowIso,
+              },
+            ],
+          };
+        }
+
+        // =========================================================================
+        // 4. ALMACENAMIENTO LOCAL (INDEXEDDB + LOCALSTORAGE) Y SINCRONIZACIÓN SHEETS
+        // =========================================================================
+        function openIndexedDb() {
+          return new Promise(function (resolve) {
+            if (!window.indexedDB) {
+              resolve(null);
+              return;
+            }
+            var req = indexedDB.open(IDB_NAME, 1);
+            req.onupgradeneeded = function () {
+              var db = req.result;
+              if (!db.objectStoreNames.contains(IDB_STORE)) {
+                db.createObjectStore(IDB_STORE, { keyPath: 'id' });
+              }
+            };
+            req.onsuccess = function () {
+              resolve(req.result);
+            };
+            req.onerror = function () {
+              resolve(null);
+            };
+          });
+        }
+
+        async function loadLocalStore() {
+          try {
+            var db = await openIndexedDb();
+            if (db) {
+              var rawIdb = await new Promise(function (resolve) {
+                var tx = db.transaction(IDB_STORE, 'readonly');
+                var req = tx.objectStore(IDB_STORE).get(STORAGE_KEY);
+                req.onsuccess = function () {
+                  resolve(req.result ? req.result.payload : null);
+                };
+                req.onerror = function () {
+                  resolve(null);
+                };
+              });
+              if (rawIdb) {
+                return typeof rawIdb === 'string' ? JSON.parse(rawIdb) : rawIdb;
+              }
+            }
+          } catch (e) {}
+
+          try {
+            var rawLs = localStorage.getItem(STORAGE_KEY);
+            if (rawLs) return JSON.parse(rawLs);
+          } catch (e2) {}
+          return null;
+        }
+
+        async function saveLocalStore(payload) {
+          var serialized = JSON.stringify(payload);
+          try {
+            localStorage.setItem(STORAGE_KEY, serialized);
+          } catch (e) {}
+          try {
+            var db = await openIndexedDb();
+            if (db) {
+              await new Promise(function (resolve) {
+                var tx = db.transaction(IDB_STORE, 'readwrite');
+                tx.objectStore(IDB_STORE).put({ id: STORAGE_KEY, payload: serialized });
+                tx.oncomplete = function () {
+                  resolve();
+                };
+                tx.onerror = function () {
+                  resolve();
+                };
+              });
+            }
+          } catch (e2) {}
+        }
+
+        // =========================================================================
+        // 5. ESTADO CENTRAL DE LA APLICACIÓN
+        // =========================================================================
+        var state = {
+          activeTab: 'equipos',
+          equipment: [],
+          maintenances: [],
+          incidents: [],
+          pendingOps: [],
+          selectedCupi: null,
+          mobileShowDetail: false,
+          searchQuery: '',
+          buildingFilter: 'todos',
+          statusFilter: 'todos',
+          detailTab: 'ficha',
+          isOnline: typeof navigator !== 'undefined' ? navigator.onLine : true,
+          simulatedOffline: false,
+          isSyncing: false,
+          lastSyncAt: null,
+          technicianName: 'Operario de Turno',
+          sheetsUrl: DEFAULT_SHEETS_URL,
+          deletePin: DEFAULT_DELETE_PIN,
+          autoReportConfig: {
+            enabled: false,
+            frequency: 'monthly',
+            format: 'PDF',
+            lastAutoExportMonth: null,
+          },
+          bannerDismissed: false,
+          showBajaConfirm: false,
+          resolvingIncidentId: null,
+          selectedReportMonth: isoToday().slice(0, 7),
+          reportStatusFilter: 'todos',
+        };
+
+        function isEffectiveOnline() {
+          return state.isOnline && !state.simulatedOffline;
+        }
+
+        function buildSnapshotPayload() {
+          return {
+            version: '2.0',
+            exportedAt: new Date().toISOString(),
+            equipment: state.equipment,
+            maintenances: state.maintenances,
+            incidents: state.incidents,
+            pendingOps: state.pendingOps,
+            lastSyncAt: state.lastSyncAt,
+            technicianName: state.technicianName,
+            sheetsUrl: state.sheetsUrl,
+            deletePin: state.deletePin,
+            autoReportConfig: state.autoReportConfig,
+          };
+        }
+
+        async function saveLocalOnly() {
+          await saveLocalStore(buildSnapshotPayload());
+        }
+
+        // Convierte objeto de equipo al formato de columnas de la hoja "Equipos"
+        function serializeEquipoForSheet(eq) {
+          var p = eq.datosPlaca || {};
+          return {
+            CUPI: eq.cupi,
+            Edificio: eq.edificio || 'Sin asignar',
+            Sector: eq.sector || '',
+            Tipo: eq.tipo || '',
+            Marca: p.marca || '',
+            Modelo_UI: eq.modelo || '',
+            Modelo_UE: eq.modeloUE || '',
+            N_Serie: p.numeroSerie || '',
+            Capacidad: p.capacidad || '',
+            Refrigerante: p.refrigerante || '',
+            Tension: p.voltaje || '',
+            Corriente_Nominal: p.corrienteNominal || '',
+            Potencia_Electrica: p.potenciaElectrica || '',
+            Eficiencia: p.eficiencia || '',
+            Estado: eq.estado || 'funcionando',
+            Fecha_Instalacion: eq.fechaInstalacion || '',
+            Frecuencia_Dias: eq.frecuenciaPreventivoDias || 90,
+            Ultimo_Mant: eq.ultimoMantenimiento || '',
+            Proximo_Mant: eq.proximoMantenimiento || '',
+            Ruta_Orden: eq.rutaOrden || '',
+            Fecha_Baja: eq.fechaBaja || '',
+            Motivo_Baja: eq.motivoBaja || '',
+            Observaciones: eq.observacionesGenerales || '',
+            Actualizado_Por: eq.updatedBy || state.technicianName,
+            Ultima_Actualizacion: eq.updatedAt || new Date().toISOString(),
+          };
+        }
+
+        function serializePreventivoForSheet(mnt) {
+          return {
+            CUPI: mnt.cupi,
+            ID_Registro: mnt.id,
+            Fecha: mnt.fecha,
+            Tecnico: mnt.tecnico,
+            Tareas_Realizadas: Array.isArray(mnt.tareasRealizadas)
+              ? mnt.tareasRealizadas.join(' | ')
+              : mnt.tareasRealizadas || '',
+            Presion_Baja: mnt.presionBaja || '',
+            Presion_Alta: mnt.presionAlta || '',
+            Consumo_Amperes: mnt.consumoAmperes || '',
+            Temp_Retorno: mnt.tempRetorno || '',
+            Temp_Inyeccion: mnt.tempInyeccion || '',
+            Proximo_Mant: mnt.proximaFecha || '',
+            Observaciones: mnt.observaciones || '',
+            Timestamp_Carga: mnt.createdAt || new Date().toISOString(),
+          };
+        }
+
+        function serializeIncidenciaForSheet(inc) {
+          return {
+            CUPI: inc.cupi,
+            ID_Incidencia: inc.id,
+            Fecha: inc.fecha,
+            Hora: inc.hora || '',
+            Severidad: inc.severidad || 'media',
+            Estado_Incidencia: inc.estadoIncidencia || 'abierta',
+            Titulo_Falla: inc.titulo || '',
+            Descripcion: inc.descripcion || '',
+            Solucion_Aplicada: inc.solucionAplicada || '',
+            Repuestos_Utilizados: inc.repuestosUtilizados || '',
+            Tecnico: inc.tecnico || state.technicianName,
+            Fecha_Resolucion: inc.fechaResolucion || '',
+            Timestamp_Carga: inc.createdAt || new Date().toISOString(),
+          };
+        }
+
+        // Envía operaciones a Google Apps Script (text/plain evita preflight CORS bloqueante)
+        async function postOpsToSheets(opsArray) {
+          var url = (state.sheetsUrl || '').trim();
+          if (!url) return { ok: false, reason: 'no_url' };
+          var res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ ops: opsArray }),
+          });
+          if (!res.ok) {
+            throw new Error('HTTP ' + res.status);
+          }
+          var json = await res.json();
+          if (!json || json.ok === false) {
+            throw new Error((json && json.error) || 'Error en Apps Script');
+          }
+          return json;
+        }
+
+        async function dispatchOperation(op) {
+          await saveLocalOnly();
+          if (!isEffectiveOnline() || !(state.sheetsUrl || '').trim()) {
+            state.pendingOps.push(op);
+            await saveLocalOnly();
+            showToast(
+              !isEffectiveOnline()
+                ? 'Guardado en local (sin conexión). Se enviará a Google Sheets al reconectar.'
+                : 'Guardado en local. Configura la URL de Google Sheets para sincronizar.'
+            );
+            return false;
+          }
+
+          try {
+            await postOpsToSheets([op]);
+            state.lastSyncAt = new Date().toISOString();
+            await saveLocalOnly();
+            return true;
+          } catch (err) {
+            state.pendingOps.push(op);
+            await saveLocalOnly();
+            showToast('Guardado en local; quedó en cola para reintentar con Google Sheets.');
+            return false;
+          }
+        }
+
+        async function syncPendingQueue(silentIfEmpty) {
+          if (state.isSyncing) return;
+          if (!isEffectiveOnline() || !(state.sheetsUrl || '').trim()) {
+            if (!silentIfEmpty) showToast('No hay conexión o falta URL de Google Sheets.');
+            return;
+          }
+          if (state.pendingOps.length === 0) {
+            state.lastSyncAt = new Date().toISOString();
+            await saveLocalOnly();
+            if (!silentIfEmpty) showToast('Todo sincronizado con Google Sheets.');
+            return;
+          }
+
+          state.isSyncing = true;
+          updateNavAndStatusBars();
+          try {
+            var batch = state.pendingOps.slice();
+            await postOpsToSheets(batch);
+            state.pendingOps = [];
+            state.lastSyncAt = new Date().toISOString();
+            await saveLocalOnly();
+            showToast('Sincronizados ' + batch.length + ' cambio(s) con Google Sheets.');
+          } catch (err) {
+            showToast('No se pudo sincronizar ahora: se mantienen en cola local.');
+          } finally {
+            state.isSyncing = false;
+            renderAll();
+          }
+        }
+
+        // Descarga y unifica datos desde Google Sheets si existen registros remotos
+        async function pullFromGoogleSheets(showFeedback) {
+          var url = (state.sheetsUrl || '').trim();
+          if (!url || !isEffectiveOnline()) {
+            if (showFeedback) showToast('Sin conexión o URL de Apps Script no configurada.');
+            return;
+          }
+          state.isSyncing = true;
+          updateNavAndStatusBars();
+          try {
+            var res = await fetch(url + (url.indexOf('?') === -1 ? '?' : '&') + '_t=' + Date.now());
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            var payload = await res.json();
+            if (!payload || !payload.ok) throw new Error((payload && payload.error) || 'Respuesta inválida');
+
+            var remoteEq = Array.isArray(payload.equipos) ? payload.equipos : [];
+            var remoteMnt = Array.isArray(payload.preventivos) ? payload.preventivos : [];
+            var remoteInc = Array.isArray(payload.incidencias) ? payload.incidencias : [];
+
+            if (remoteEq.length > 0) {
+              var localByCupi = {};
+              state.equipment.forEach(function (e) {
+                localByCupi[normalizeCupi(e.cupi)] = e;
+              });
+
+              var mergedEquipment = remoteEq
+                .map(function (row) {
+                  var cupi = normalizeCupi(row.CUPI);
+                  if (!cupi) return null;
+                  var prev = localByCupi[cupi] || {};
+                  var estadoRaw = String(row.Estado || 'funcionando').toLowerCase().trim();
+                  var estadoNorm = ['funcionando', 'error', 'mantenimiento', 'baja'].indexOf(estadoRaw) !== -1
+                    ? estadoRaw
+                    : 'funcionando';
+                  return {
+                    cupi: cupi,
+                    edificio: row.Edificio || prev.edificio || 'Sin asignar',
+                    sector: row.Sector || prev.sector || '',
+                    tipo: row.Tipo || prev.tipo || 'Split',
+                    modelo: row.Modelo_UI || prev.modelo || '',
+                    modeloUE: row.Modelo_UE || prev.modeloUE || '',
+                    fechaInstalacion: row.Fecha_Instalacion || prev.fechaInstalacion || isoToday(),
+                    lugarAsignado: row.Sector || prev.lugarAsignado || 'Sin ubicación',
+                    estado: estadoNorm,
+                    frecuenciaPreventivoDias: Number(row.Frecuencia_Dias) || prev.frecuenciaPreventivoDias || 90,
+                    ultimoMantenimiento: row.Ultimo_Mant || prev.ultimoMantenimiento,
+                    proximoMantenimiento: row.Proximo_Mant || prev.proximoMantenimiento || addDaysIso(isoToday(), 90),
+                    rutaOrden: row.Ruta_Orden || prev.rutaOrden || '',
+                    fechaBaja: row.Fecha_Baja || prev.fechaBaja,
+                    motivoBaja: row.Motivo_Baja || prev.motivoBaja,
+                    observacionesGenerales: row.Observaciones || prev.observacionesGenerales || '',
+                    datosPlaca: {
+                      marca: row.Marca || (prev.datosPlaca && prev.datosPlaca.marca) || '',
+                      numeroSerie: row.N_Serie || (prev.datosPlaca && prev.datosPlaca.numeroSerie) || '',
+                      capacidad: row.Capacidad || (prev.datosPlaca && prev.datosPlaca.capacidad) || '',
+                      refrigerante: row.Refrigerante || (prev.datosPlaca && prev.datosPlaca.refrigerante) || '',
+                      voltaje: row.Tension || (prev.datosPlaca && prev.datosPlaca.voltaje) || '',
+                      corrienteNominal: row.Corriente_Nominal || (prev.datosPlaca && prev.datosPlaca.corrienteNominal) || '',
+                      potenciaElectrica: row.Potencia_Electrica || (prev.datosPlaca && prev.datosPlaca.potenciaElectrica) || '',
+                      eficiencia: row.Eficiencia || (prev.datosPlaca && prev.datosPlaca.eficiencia) || '',
+                    },
+                    createdAt: prev.createdAt || row.Ultima_Actualizacion || new Date().toISOString(),
+                    updatedAt: row.Ultima_Actualizacion || new Date().toISOString(),
+                    updatedBy: row.Actualizado_Por || prev.updatedBy || 'Google Sheets',
+                  };
+                })
+                .filter(Boolean);
+
+              state.equipment = mergedEquipment;
+            }
+
+            if (remoteMnt.length > 0) {
+              state.maintenances = remoteMnt
+                .map(function (row, idx) {
+                  var cupi = normalizeCupi(row.CUPI);
+                  if (!cupi) return null;
+                  var tareasStr = String(row.Tareas_Realizadas || '');
+                  return {
+                    id: row.ID_Registro || 'rem-mnt-' + idx + '-' + cupi,
+                    cupi: cupi,
+                    fecha: row.Fecha || isoToday(),
+                    proximaFecha: row.Proximo_Mant || addDaysIso(row.Fecha || isoToday(), 90),
+                    tecnico: row.Tecnico || 'Técnico',
+                    tareasRealizadas: tareasStr ? tareasStr.split(/\s*\|\s*|\s*,\s*/) : ['Control preventivo'],
+                    presionBaja: row.Presion_Baja || '',
+                    presionAlta: row.Presion_Alta || '',
+                    consumoAmperes: row.Consumo_Amperes || '',
+                    tempRetorno: row.Temp_Retorno || '',
+                    tempInyeccion: row.Temp_Inyeccion || '',
+                    observaciones: row.Observaciones || '',
+                    createdAt: row.Timestamp_Carga || new Date().toISOString(),
+                  };
+                })
+                .filter(Boolean);
+            }
+
+            if (remoteInc.length > 0) {
+              state.incidents = remoteInc
+                .map(function (row, idx) {
+                  var cupi = normalizeCupi(row.CUPI);
+                  if (!cupi) return null;
+                  var estRaw = String(row.Estado_Incidencia || 'abierta').toLowerCase().trim();
+                  var estNorm = ['abierta', 'en_proceso', 'resuelta'].indexOf(estRaw) !== -1 ? estRaw : 'abierta';
+                  return {
+                    id: row.ID_Incidencia || 'rem-inc-' + idx + '-' + cupi,
+                    cupi: cupi,
+                    fecha: row.Fecha || isoToday(),
+                    hora: row.Hora || '00:00',
+                    severidad: row.Severidad || 'media',
+                    estadoIncidencia: estNorm,
+                    titulo: row.Titulo_Falla || 'Incidencia registrada',
+                    descripcion: row.Descripcion || '',
+                    solucionAplicada: row.Solucion_Aplicada || '',
+                    repuestosUtilizados: row.Repuestos_Utilizados || '',
+                    tecnico: row.Tecnico || 'Técnico',
+                    fechaResolucion: row.Fecha_Resolucion || '',
+                    createdAt: row.Timestamp_Carga || new Date().toISOString(),
+                  };
+                })
+                .filter(Boolean);
+            }
+
+            state.lastSyncAt = new Date().toISOString();
+            if (state.equipment.length > 0 && !state.selectedCupi) {
+              state.selectedCupi = state.equipment[0].cupi;
+            }
+            await saveLocalOnly();
+            if (showFeedback) {
+              showToast('Datos actualizados desde Google Sheets (' + state.equipment.length + ' equipos).');
+            }
+          } catch (err) {
+            if (showFeedback) {
+              showToast('No se pudo leer desde Google Sheets; se usa la base local.');
+            }
+          } finally {
+            state.isSyncing = false;
+            renderAll();
+          }
+        }
+
+        function computeCriticalAlerts() {
+          var alerts = [];
+          state.equipment.forEach(function (eq) {
+            if (eq.estado === 'baja') return;
+            var lugarTxt = [eq.edificio, eq.sector || eq.lugarAsignado].filter(Boolean).join(' · ');
+            if (eq.estado === 'error') {
+              alerts.push({
+                id: 'err-' + eq.cupi,
+                cupi: eq.cupi,
+                modelo: eq.modelo,
+                lugarAsignado: lugarTxt,
+                estadoEquipo: eq.estado,
+                tipoAlerta: 'equipo_error',
+                severidad: 'critica',
+                titulo: 'Equipo en estado de Error',
+                detalle: eq.observacionesGenerales || 'Requiere diagnóstico e intervención técnica urgente.',
+              });
+            }
+            if (eq.estado === 'mantenimiento') {
+              alerts.push({
+                id: 'mnt-act-' + eq.cupi,
+                cupi: eq.cupi,
+                modelo: eq.modelo,
+                lugarAsignado: lugarTxt,
+                estadoEquipo: eq.estado,
+                tipoAlerta: 'en_mantenimiento',
+                severidad: 'info',
+                titulo: 'En mantenimiento activo',
+                detalle: eq.observacionesGenerales || 'Unidad actualmente intervenida por servicio técnico.',
+              });
+            }
+            var diff = daysBetweenToday(eq.proximoMantenimiento);
+            if (diff < 0) {
+              alerts.push({
+                id: 'due-' + eq.cupi,
+                cupi: eq.cupi,
+                modelo: eq.modelo,
+                lugarAsignado: lugarTxt,
+                estadoEquipo: eq.estado,
+                tipoAlerta: 'mantenimiento_vencido',
+                severidad: 'critica',
+                titulo: 'Mantenimiento vencido (' + Math.abs(diff) + ' d)',
+                detalle: 'Fecha programada: ' + formatShortDate(eq.proximoMantenimiento) + '.',
+              });
+            } else if (diff <= 15) {
+              alerts.push({
+                id: 'soon-' + eq.cupi,
+                cupi: eq.cupi,
+                modelo: eq.modelo,
+                lugarAsignado: lugarTxt,
+                estadoEquipo: eq.estado,
+                tipoAlerta: 'mantenimiento_proximo',
+                severidad: 'advertencia',
+                titulo:
+                  diff === 0
+                    ? 'Mantenimiento programado para hoy'
+                    : 'Mantenimiento próximo en ' + diff + ' día' + (diff === 1 ? '' : 's'),
+                detalle: 'Programado para el ' + formatShortDate(eq.proximoMantenimiento) + '.',
+              });
+            }
+          });
+          var weights = { critica: 0, advertencia: 1, info: 2 };
+          alerts.sort(function (a, b) {
+            return weights[a.severidad] - weights[b.severidad];
+          });
+          return alerts;
+        }
+
+        // =========================================================================
+        // 6. EXPORTACIÓN PDF, CSV Y COPIA DE SEGURIDAD JSON
+        // =========================================================================
+        function exportBackupJson() {
+          var payload = buildSnapshotPayload();
+          var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
+          var url = URL.createObjectURL(blob);
+          var link = document.createElement('a');
+          link.href = url;
+          link.download = 'ClimaBase_Respaldo_' + isoToday() + '.json';
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          URL.revokeObjectURL(url);
+          showToast('Copia de seguridad JSON exportada.');
+        }
+
+        async function handleImportJsonFile(file) {
+          if (!file) return;
+          try {
+            var text = await file.text();
+            var parsed = JSON.parse(text);
+            var incomingEq = Array.isArray(parsed.equipment)
+              ? parsed.equipment
+              : Array.isArray(parsed.equipos)
+                ? parsed.equipos
+                : null;
+            if (!incomingEq) {
+              showToast('El archivo JSON no contiene un listado válido de equipos.');
+              return;
+            }
+            state.equipment = incomingEq;
+            state.maintenances = Array.isArray(parsed.maintenances) ? parsed.maintenances : state.maintenances;
+            state.incidents = Array.isArray(parsed.incidents) ? parsed.incidents : state.incidents;
+            state.pendingOps = Array.isArray(parsed.pendingOps) ? parsed.pendingOps : [];
+            if (parsed.technicianName) state.technicianName = parsed.technicianName;
+            if (parsed.sheetsUrl) state.sheetsUrl = parsed.sheetsUrl;
+            if (parsed.deletePin) state.deletePin = String(parsed.deletePin);
+            state.selectedCupi = state.equipment.length > 0 ? state.equipment[0].cupi : null;
+            await saveLocalOnly();
+            showToast('Respaldo importado (' + state.equipment.length + ' equipos).');
+            renderAll();
+          } catch (err) {
+            showToast('Error al leer el archivo JSON.');
+          }
+        }
+
+        function exportMonthlyServicesPDF(yearMonth) {
+          if (!window.jspdf || !window.jspdf.jsPDF) {
+            window.print();
+            showToast('Modo impresión PDF abierto.');
+            return;
+          }
+          var MONTH_NAMES = [
+            'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+            'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+          ];
+          var parts = yearMonth.split('-');
+          var mIdx = Math.max(0, Math.min(11, Number(parts[1]) - 1));
+          var periodLabel = (MONTH_NAMES[mIdx] || parts[1]) + ' ' + parts[0];
+
+          var eqMap = {};
+          state.equipment.forEach(function (e) {
+            eqMap[e.cupi] = e;
+          });
+          var monthMaint = state.maintenances.filter(function (m) {
+            return m.fecha.indexOf(yearMonth) === 0;
+          });
+          var monthInc = state.incidents.filter(function (i) {
+            return i.fecha.indexOf(yearMonth) === 0;
+          });
+
+          var doc = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+          doc.setFillColor(15, 76, 129);
+          doc.rect(0, 0, 210, 28, 'F');
+          doc.setTextColor(255, 255, 255);
+          doc.setFontSize(15);
+          doc.text('ClimaBase CUPI · Reporte Mensual de Servicios Técnicos', 14, 12);
+          doc.setFontSize(10);
+          doc.text('Período: ' + periodLabel + '  |  Generado: ' + new Date().toLocaleString('es-AR'), 14, 20);
+
+          doc.setTextColor(15, 23, 42);
+          doc.setFontSize(10);
+          doc.text(
+            'Resumen: ' +
+              monthMaint.length +
+              ' preventivos  ·  ' +
+              monthInc.length +
+              ' incidencias  ·  ' +
+              state.equipment.length +
+              ' equipos en inventario',
+            14,
+            36
+          );
+
+          doc.setFontSize(12);
+          doc.text('1. Mantenimientos Preventivos Realizados', 14, 45);
+
+          doc.autoTable({
+            startY: 48,
+            head: [['Fecha', 'N° CUPI', 'Equipo / Ubicación', 'Técnico', 'Tareas y Mediciones', 'Próx. Fecha']],
+            body:
+              monthMaint.length > 0
+                ? monthMaint.map(function (m) {
+                    var eq = eqMap[m.cupi];
+                    var ubic = eq ? [eq.edificio, eq.sector || eq.lugarAsignado].filter(Boolean).join(' · ') : '';
+                    var meas = [
+                      m.presionBaja ? 'PB: ' + m.presionBaja : '',
+                      m.presionAlta ? 'PA: ' + m.presionAlta : '',
+                      m.consumoAmperes ? m.consumoAmperes : '',
+                      m.tempRetorno && m.tempInyeccion ? 'Ret/Iny: ' + m.tempRetorno + '/' + m.tempInyeccion : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ');
+                    return [
+                      formatShortDate(m.fecha),
+                      m.cupi,
+                      eq ? eq.modelo + '\n' + ubic : 'Equipo',
+                      m.tecnico,
+                      [m.tareasRealizadas.join(', '), meas, m.observaciones].filter(Boolean).join('\n'),
+                      formatShortDate(m.proximaFecha),
+                    ];
+                  })
+                : [['—', '—', 'Sin mantenimientos preventivos en este período.', '—', '—', '—']],
+            styles: { fontSize: 8, cellPadding: 2.5, overflow: 'linebreak' },
+            headStyles: { fillColor: [15, 76, 129], textColor: 255 },
+          });
+
+          var nextY = (doc.lastAutoTable ? doc.lastAutoTable.finalY : 90) + 10;
+          doc.setFontSize(12);
+          doc.text('2. Historial de Incidencias y Reparaciones del Mes', 14, nextY);
+
+          doc.autoTable({
+            startY: nextY + 3,
+            head: [['Fecha', 'N° CUPI', 'Severidad', 'Estado', 'Incidencia / Solución', 'Técnico']],
+            body:
+              monthInc.length > 0
+                ? monthInc.map(function (inc) {
+                    var estLabel =
+                      inc.estadoIncidencia === 'resuelta'
+                        ? 'Resuelta'
+                        : inc.estadoIncidencia === 'en_proceso'
+                          ? 'En proceso'
+                          : 'Abierta';
+                    var detail =
+                      inc.titulo +
+                      '\n' +
+                      inc.descripcion +
+                      (inc.solucionAplicada ? '\nSolución: ' + inc.solucionAplicada : '') +
+                      (inc.repuestosUtilizados ? '\nRepuestos: ' + inc.repuestosUtilizados : '');
+                    return [
+                      formatShortDate(inc.fecha) + ' ' + inc.hora,
+                      inc.cupi,
+                      inc.severidad.toUpperCase(),
+                      estLabel,
+                      detail,
+                      inc.tecnico,
+                    ];
+                  })
+                : [['—', '—', '—', '—', 'Sin incidencias en este período.', '—']],
+            styles: { fontSize: 8, cellPadding: 2.5, overflow: 'linebreak' },
+            headStyles: { fillColor: [30, 41, 59], textColor: 255 },
+          });
+
+          doc.save('ClimaBase_Servicios_' + yearMonth + '.pdf');
+          showToast('Reporte mensual ' + yearMonth + ' exportado en PDF.');
+        }
+
+        function exportEquipmentStatusPDF(statusFilter) {
+          if (!window.jspdf || !window.jspdf.jsPDF) {
+            window.print();
+            showToast('Modo impresión PDF abierto.');
+            return;
+          }
+          var list =
+            statusFilter === 'todos'
+              ? state.equipment
+              : state.equipment.filter(function (e) {
+                  return e.estado === statusFilter;
+                });
+          var today = isoToday();
+          var doc = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+          doc.setFillColor(15, 76, 129);
+          doc.rect(0, 0, 297, 24, 'F');
+          doc.setTextColor(255, 255, 255);
+          doc.setFontSize(15);
+          doc.text('ClimaBase CUPI · Reporte de Estado de Equipos de Climatización', 14, 11);
+          doc.setFontSize(9.5);
+          doc.text(
+            'Fecha: ' +
+              formatShortDate(today) +
+              '  |  Filtro: ' +
+              (statusFilter === 'todos' ? 'Todos los estados' : STATUS_THEMES[statusFilter].label) +
+              '  |  Total: ' +
+              list.length +
+              ' equipos',
+            14,
+            18
+          );
+
+          doc.autoTable({
+            startY: 30,
+            head: [['N° CUPI', 'Estado', 'Edificio / Sector', 'Tipo / Modelo', 'Datos de Placa', 'Próx. Preventivo']],
+            body: list.map(function (eq) {
+              var ubic = [eq.edificio, eq.sector || eq.lugarAsignado, eq.rutaOrden ? 'Ruta: ' + eq.rutaOrden : '']
+                .filter(Boolean)
+                .join(' · ');
+              var placa =
+                (eq.datosPlaca.marca || '-') +
+                ' · ' +
+                (eq.datosPlaca.capacidad || '-') +
+                '\n' +
+                (eq.datosPlaca.refrigerante || '-') +
+                ' · ' +
+                (eq.datosPlaca.voltaje || '-') +
+                (eq.modeloUE ? '\nUE: ' + eq.modeloUE : '');
+              return [
+                eq.cupi,
+                STATUS_THEMES[eq.estado].label,
+                ubic,
+                eq.tipo + '\n' + eq.modelo,
+                placa,
+                eq.estado === 'baja' ? 'Baja: ' + formatShortDate(eq.fechaBaja) : formatShortDate(eq.proximoMantenimiento),
+              ];
+            }),
+            styles: { fontSize: 8, cellPadding: 2.5, overflow: 'linebreak' },
+            headStyles: { fillColor: [15, 76, 129], textColor: 255 },
+            didParseCell: function (data) {
+              if (data.section === 'body' && data.column.index === 1) {
+                var rowEq = list[data.row.index];
+                if (rowEq) {
+                  var theme = STATUS_THEMES[rowEq.estado];
+                  data.cell.styles.fillColor = theme.pdfFill;
+                  data.cell.styles.textColor = theme.pdfText;
+                  data.cell.styles.fontStyle = 'bold';
+                }
+              }
+            },
+          });
+
+          doc.save('ClimaBase_Estado_Equipos_' + today + '.pdf');
+          showToast('Reporte de estado exportado en PDF.');
+        }
+
+        function escapeCsvCell(val) {
+          var str = String(val == null ? '' : val);
+          if (str.indexOf(',') !== -1 || str.indexOf('"') !== -1 || str.indexOf('\n') !== -1) {
+            return '"' + str.replace(/"/g, '""') + '"';
+          }
+          return str;
+        }
+
+        function exportEquipmentStatusCSV(statusFilter) {
+          var list =
+            statusFilter === 'todos'
+              ? state.equipment
+              : state.equipment.filter(function (e) {
+                  return e.estado === statusFilter;
+                });
+          var today = isoToday();
+          var headers = [
+            'CUPI', 'Edificio', 'Sector', 'Tipo', 'Marca', 'Modelo_UI', 'Modelo_UE',
+            'N_Serie', 'Capacidad', 'Refrigerante', 'Tension', 'Estado',
+            'Fecha_Instalacion', 'Ultimo_Mant', 'Proximo_Mant', 'Ruta_Orden', 'Observaciones',
+          ];
+          var rows = list.map(function (eq) {
+            return [
+              eq.cupi, eq.edificio || '', eq.sector || eq.lugarAsignado || '', eq.tipo,
+              eq.datosPlaca.marca || '', eq.modelo, eq.modeloUE || '',
+              eq.datosPlaca.numeroSerie || '', eq.datosPlaca.capacidad || '',
+              eq.datosPlaca.refrigerante || '', eq.datosPlaca.voltaje || '',
+              STATUS_THEMES[eq.estado].label, eq.fechaInstalacion,
+              eq.ultimoMantenimiento || '', eq.proximoMantenimiento, eq.rutaOrden || '',
+              eq.observacionesGenerales || '',
+            ]
+              .map(escapeCsvCell)
+              .join(',');
+          });
+          var csv = '\uFEFF' + headers.join(',') + '\n' + rows.join('\n');
+          var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+          var url = URL.createObjectURL(blob);
+          var link = document.createElement('a');
+          link.href = url;
+          link.download = 'ClimaBase_Estado_Equipos_' + today + '.csv';
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          URL.revokeObjectURL(url);
+          showToast('Reporte de estado exportado en CSV.');
+        }
+
+        // =========================================================================
+        // 7. NOTIFICACIONES Y TOASTS
+        // =========================================================================
+        var toastTimer = null;
+        function showToast(msg) {
+          var box = document.getElementById('toast-box');
+          var txt = document.getElementById('toast-text');
+          if (!box || !txt) return;
+          txt.textContent = msg;
+          box.classList.remove('hidden');
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () {
+            box.classList.add('hidden');
+          }, 3600);
+        }
+
+        // =========================================================================
+        // 8. RENDERIZADO DE VISTAS
+        // =========================================================================
+        function updateNavAndStatusBars() {
+          var alerts = computeCriticalAlerts();
+          var urgentCount = alerts.filter(function (a) {
+            return a.severidad === 'critica' || a.severidad === 'advertencia';
+          }).length;
+
+          var dAlert = document.getElementById('desktop-nav-alertas');
+          if (dAlert) dAlert.textContent = 'Alertas (' + urgentCount + ')';
+
+          var dSync = document.getElementById('desktop-nav-sync');
+          if (dSync) {
+            if (state.isSyncing) {
+              dSync.textContent = 'Sincronizando...';
+            } else {
+              dSync.textContent = isEffectiveOnline()
+                ? 'Sincronización' + (state.pendingOps.length > 0 ? ' (' + state.pendingOps.length + ')' : '')
+                : 'Offline (' + state.pendingOps.length + ')';
+            }
+          }
+
+          var mBadge = document.getElementById('mobile-alerts-badge');
+          if (mBadge) {
+            if (urgentCount > 0) {
+              mBadge.textContent = String(urgentCount);
+              mBadge.classList.remove('hidden');
+            } else {
+              mBadge.classList.add('hidden');
+            }
+          }
+
+          var pBadge = document.getElementById('mobile-pending-badge');
+          if (pBadge) {
+            if (state.pendingOps.length > 0) {
+              pBadge.textContent = String(state.pendingOps.length);
+              pBadge.classList.remove('hidden');
+            } else {
+              pBadge.classList.add('hidden');
+            }
+          }
+
+          document.querySelectorAll('.desktop-nav-btn').forEach(function (btn) {
+            var isAct = btn.getAttribute('data-nav-tab') === state.activeTab;
+            btn.className =
+              'desktop-nav-btn py-1 border-b-2 transition-colors whitespace-nowrap shrink-0 ' +
+              (isAct ? 'border-[#0F4C81] text-slate-900 font-semibold' : 'border-transparent hover:text-slate-900');
+          });
+
+          document.querySelectorAll('.mobile-nav-btn').forEach(function (btn) {
+            var isAct = btn.getAttribute('data-nav-tab') === state.activeTab;
+            btn.className =
+              'mobile-nav-btn relative min-h-[44px] flex flex-col items-center justify-center gap-0.5 ' +
+              (isAct ? 'text-[#0F4C81] font-bold' : 'text-slate-500 font-medium');
+          });
+
+          var offBanner = document.getElementById('offline-banner');
+          var offText = document.getElementById('offline-banner-text');
+          var offBtn = document.getElementById('btn-banner-sync');
+          if (offBanner && offText && offBtn) {
+            if (!isEffectiveOnline() || state.pendingOps.length > 0) {
+              offBanner.classList.remove('hidden');
+              if (isEffectiveOnline()) {
+                offBanner.className = 'border-b px-4 py-2 text-xs font-medium bg-sky-50 border-sky-200 text-sky-900 no-print';
+                offText.textContent =
+                  'Hay ' + state.pendingOps.length + ' cambio(s) pendiente(s) por enviar a Google Sheets.';
+                offBtn.classList.remove('hidden');
+              } else {
+                offBanner.className = 'border-b px-4 py-2 text-xs font-medium bg-amber-50 border-amber-200 text-amber-950 no-print';
+                offText.textContent =
+                  'Sin conexión · Trabajando con base local (' + state.pendingOps.length + ' pendiente/s)';
+                offBtn.classList.add('hidden');
+              }
+            } else {
+              offBanner.classList.add('hidden');
+            }
+          }
+
+          ['equipos', 'alertas', 'reportes', 'sincronizacion'].forEach(function (tab) {
+            var el = document.getElementById('view-' + tab);
+            if (!el) return;
+            if (tab === state.activeTab) el.classList.remove('hidden');
+            else el.classList.add('hidden');
+          });
+        }
+
+        function renderEquiposView() {
+          var container = document.getElementById('view-equipos');
+          if (!container) return;
+
+          var filtered = state.equipment.filter(function (eq) {
+            if (state.buildingFilter !== 'todos' && (eq.edificio || '') !== state.buildingFilter) return false;
+            if (state.statusFilter !== 'todos' && eq.estado !== state.statusFilter) return false;
+            return matchesSearchQuery(eq, state.searchQuery);
+          });
+
+          var selected =
+            state.equipment.find(function (e) {
+              return e.cupi === state.selectedCupi;
+            }) ||
+            filtered[0] ||
+            null;
+          if (selected) state.selectedCupi = selected.cupi;
+
+          var counts = { todos: state.equipment.length, funcionando: 0, error: 0, mantenimiento: 0, baja: 0 };
+          state.equipment.forEach(function (e) {
+            if (counts[e.estado] !== undefined) counts[e.estado]++;
+          });
+
+          var alerts = computeCriticalAlerts();
+          var urgentCount = alerts.filter(function (a) {
+            return a.severidad === 'critica' || a.severidad === 'advertencia';
+          }).length;
+
+          var html = '';
+
+          if (!state.bannerDismissed && urgentCount > 0 && !state.mobileShowDetail) {
+            html +=
+              '<div class="rounded-2xl bg-white border border-amber-300 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">' +
+              '<div class="flex items-start gap-3">' +
+              '<div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">' +
+              '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01"/></svg>' +
+              '</div>' +
+              '<div>' +
+              '<div class="text-xs sm:text-sm font-bold text-slate-900">Recordatorio preventivo: ' +
+              urgentCount +
+              ' equipo(s) requieren atención</div>' +
+              '<p class="text-xs text-slate-600 mt-0.5">Hay mantenimientos vencidos, próximos a vencer o unidades en estado de Error.</p>' +
+              '</div></div>' +
+              '<div class="flex items-center gap-2 shrink-0">' +
+              '<button id="btn-jump-alerts" type="button" class="min-h-[40px] px-3.5 py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-bold hover:bg-amber-500 transition-colors whitespace-nowrap">Ver alertas críticas</button>' +
+              '<button id="btn-dismiss-banner" type="button" class="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100" aria-label="Ocultar recordatorio">✕</button>' +
+              '</div></div>';
+          }
+
+          html += '<div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">';
+
+          // Columna izquierda: Buscador CUPI + Edificio + Estado + Lista
+          html += '<div class="lg:col-span-5 space-y-3 ' + (state.mobileShowDetail ? 'hidden lg:block' : 'block') + '">';
+          html += '<div class="rounded-2xl bg-white border border-slate-200 p-3.5 space-y-3">';
+          html += '<div class="relative">';
+          html +=
+            '<svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="m21 21-4.3-4.3"/></svg>';
+          html +=
+            '<input id="cupi-search-input" type="search" value="' +
+            escapeHtml(state.searchQuery) +
+            '" placeholder="Buscar por CUPI, N° CUPI, sector o ubicación..." class="w-full min-h-[44px] pl-10 pr-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F4C81]" />';
+          html += '</div>';
+
+          // Filtro por Edificio
+          var buildings = ['todos', 'Edificio A', 'Edificio B'];
+          state.equipment.forEach(function (e) {
+            if (e.edificio && buildings.indexOf(e.edificio) === -1) buildings.push(e.edificio);
+          });
+          html += '<div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">';
+          buildings.forEach(function (b) {
+            var actB = state.buildingFilter === b;
+            html +=
+              '<button type="button" data-building-filter="' +
+              escapeHtml(b) +
+              '" class="min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 transition-colors ' +
+              (actB ? 'bg-[#0F4C81] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200') +
+              '">' +
+              (b === 'todos' ? 'Todos los edificios' : escapeHtml(b)) +
+              '</button>';
+          });
+          html += '</div>';
+
+          // Filtro por Estado
+          var filterTabs = [
+            { id: 'todos', label: 'Todos (' + counts.todos + ')' },
+            { id: 'funcionando', label: 'Verde (' + counts.funcionando + ')' },
+            { id: 'error', label: 'Error (' + counts.error + ')' },
+            { id: 'mantenimiento', label: 'Mant. (' + counts.mantenimiento + ')' },
+            { id: 'baja', label: 'Baja (' + counts.baja + ')' },
+          ];
+          html += '<div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">';
+          filterTabs.forEach(function (tab) {
+            var active = state.statusFilter === tab.id;
+            html +=
+              '<button type="button" data-status-filter="' +
+              tab.id +
+              '" class="min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ' +
+              (active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200') +
+              '">' +
+              escapeHtml(tab.label) +
+              '</button>';
+          });
+          html += '</div></div>';
+
+          if (filtered.length === 0) {
+            html +=
+              '<div class="rounded-2xl bg-white border border-slate-200 p-6 text-center space-y-3">' +
+              '<p class="text-sm font-semibold text-slate-800">No se encontraron equipos con ese criterio</p>' +
+              '<p class="text-xs text-slate-500">Verifica el N° CUPI, sector o ubicación ingresado, o carga un equipo nuevo.</p>' +
+              '<button id="btn-empty-add" type="button" class="min-h-[44px] px-4 py-2 rounded-xl bg-[#0F4C81] text-white text-xs font-semibold">+ Cargar nuevo equipo</button>' +
+              '</div>';
+          } else {
+            html += '<div class="rounded-2xl bg-white border border-slate-200 divide-y divide-slate-100 overflow-hidden">';
+            filtered.forEach(function (eq) {
+              var theme = STATUS_THEMES[eq.estado] || STATUS_THEMES.funcionando;
+              var isSel = selected && selected.cupi === eq.cupi;
+              var ubicShort = [eq.edificio, eq.sector || eq.lugarAsignado, eq.rutaOrden ? 'R:' + eq.rutaOrden : '']
+                .filter(Boolean)
+                .join(' · ');
+              html +=
+                '<button type="button" data-select-cupi="' +
+                escapeHtml(eq.cupi) +
+                '" class="w-full min-h-[76px] p-3.5 sm:p-4 text-left flex items-center justify-between gap-3 transition-colors ' +
+                (isSel ? 'bg-[#0F4C81]/5' : 'hover:bg-slate-50') +
+                '">' +
+                '<div class="flex items-start gap-3 min-w-0">' +
+                '<div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ' +
+                theme.badgeBg +
+                ' ' +
+                theme.badgeText +
+                '">' +
+                getStatusIconSvg(eq.estado, 'w-5 h-5') +
+                '</div>' +
+                '<div class="min-w-0">' +
+                '<div class="flex items-center gap-2">' +
+                '<span class="font-mono text-sm font-bold text-slate-900">' +
+                escapeHtml(eq.cupi) +
+                '</span><span class="text-slate-300">·</span>' +
+                '<span class="text-xs font-semibold text-slate-700 truncate">' +
+                escapeHtml(eq.tipo) +
+                '</span></div>' +
+                '<div class="text-xs font-medium text-slate-800 truncate mt-0.5">' +
+                escapeHtml(eq.modelo) +
+                '</div>' +
+                '<div class="text-[11px] text-slate-500 truncate mt-0.5">' +
+                escapeHtml(ubicShort) +
+                (eq.estado === 'baja'
+                  ? ' · Dado de baja'
+                  : ' · Próx: ' + formatShortDate(eq.proximoMantenimiento)) +
+                '</div></div></div>' +
+                '<div class="flex items-center gap-2 shrink-0">' +
+                renderStatusBadgeHtml(eq.estado, 'sm') +
+                '</div></button>';
+            });
+            html += '</div>';
+          }
+          html += '</div>';
+
+          // Columna derecha: Ficha detallada en color por CUPI
+          html += '<div class="lg:col-span-7 ' + (state.mobileShowDetail ? 'block' : 'hidden lg:block') + '">';
+          if (selected) {
+            html += renderEquipmentDetailHtml(selected);
+          } else {
+            html +=
+              '<div class="rounded-2xl bg-white border border-slate-200 p-10 text-center space-y-3"><p class="text-sm text-slate-500">No hay equipos cargados todavía. Presiona "Cargar equipo" para comenzar el relevamiento.</p></div>';
+          }
+          html += '</div></div>';
+
+          container.innerHTML = html;
+
+          var searchEl = document.getElementById('cupi-search-input');
+          if (searchEl) {
+            searchEl.addEventListener('input', function (e) {
+              var pos = e.target.selectionStart;
+              state.searchQuery = e.target.value;
+              renderEquiposView();
+              var nextSearch = document.getElementById('cupi-search-input');
+              if (nextSearch) {
+                nextSearch.focus();
+                if (typeof pos === 'number') nextSearch.setSelectionRange(pos, pos);
+              }
+            });
+          }
+
+          container.querySelectorAll('[data-building-filter]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              state.buildingFilter = btn.getAttribute('data-building-filter');
+              renderEquiposView();
+            });
+          });
+
+          container.querySelectorAll('[data-status-filter]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              state.statusFilter = btn.getAttribute('data-status-filter');
+              renderEquiposView();
+            });
+          });
+
+          container.querySelectorAll('[data-select-cupi]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              state.selectedCupi = btn.getAttribute('data-select-cupi');
+              state.mobileShowDetail = true;
+              state.showBajaConfirm = false;
+              state.resolvingIncidentId = null;
+              renderEquiposView();
+            });
+          });
+
+          var btnJumpAlerts = document.getElementById('btn-jump-alerts');
+          if (btnJumpAlerts) {
+            btnJumpAlerts.addEventListener('click', function () {
+              switchTab('alertas');
+            });
+          }
+
+          var btnDismissBanner = document.getElementById('btn-dismiss-banner');
+          if (btnDismissBanner) {
+            btnDismissBanner.addEventListener('click', function () {
+              state.bannerDismissed = true;
+              renderEquiposView();
+            });
+          }
+
+          var btnEmptyAdd = document.getElementById('btn-empty-add');
+          if (btnEmptyAdd) {
+            btnEmptyAdd.addEventListener('click', function () {
+              openEquipmentModal(null);
+            });
+          }
+
+          bindEquipmentDetailEvents(selected);
+        }
+
+        function renderEquipmentDetailHtml(eq) {
+          var isDecommissioned = eq.estado === 'baja';
+          var theme = STATUS_THEMES[eq.estado] || STATUS_THEMES.funcionando;
+          var daysToNext = daysBetweenToday(eq.proximoMantenimiento);
+          var eqMnt = state.maintenances.filter(function (m) {
+            return m.cupi === eq.cupi;
+          });
+          var eqInc = state.incidents.filter(function (i) {
+            return i.cupi === eq.cupi;
+          });
+
+          var proxHtml = '';
+          if (isDecommissioned) {
+            proxHtml = '<span class="text-slate-600">Dado de baja (' + formatShortDate(eq.fechaBaja) + ')</span>';
+          } else {
+            var colorCls =
+              daysToNext < 0
+                ? 'text-rose-700 font-bold'
+                : daysToNext <= 15
+                  ? 'text-amber-700 font-bold'
+                  : 'text-emerald-700';
+            var suffix =
+              daysToNext < 0
+                ? ' (Vencido hace ' + Math.abs(daysToNext) + ' d)'
+                : daysToNext <= 15
+                  ? ' (En ' + daysToNext + ' d)'
+                  : '';
+            proxHtml =
+              '<span class="' + colorCls + '">' + formatShortDate(eq.proximoMantenimiento) + suffix + '</span>';
+          }
+
+          var ubicFull = [eq.edificio, eq.sector || eq.lugarAsignado, eq.rutaOrden ? 'Ruta: ' + eq.rutaOrden : '']
+            .filter(Boolean)
+            .join(' · ');
+
+          var html = '<div class="space-y-4">';
+          html +=
+            '<button id="btn-back-mobile" type="button" class="lg:hidden inline-flex items-center gap-2 min-h-[44px] px-3 py-2 rounded-xl bg-white border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50">' +
+            '← Volver a lista de equipos</button>';
+
+          // Tarjeta de color principal del CUPI
+          html += '<section class="rounded-2xl border ' + theme.cardBorder + ' ' + theme.cardSurface + ' overflow-hidden">';
+          html +=
+            '<div class="px-4 py-3.5 sm:px-5 ' +
+            theme.headerBg +
+            ' ' +
+            theme.headerText +
+            ' flex flex-wrap items-center justify-between gap-2">' +
+            '<div class="flex items-center gap-3 min-w-0">' +
+            '<div class="w-10 h-10 rounded-xl bg-black/15 flex items-center justify-center shrink-0">' +
+            getStatusIconSvg(eq.estado, 'w-5 h-5') +
+            '</div>' +
+            '<div class="min-w-0">' +
+            '<div class="flex items-center gap-2 flex-wrap">' +
+            '<span class="font-mono text-lg sm:text-xl font-bold tracking-tight">' +
+            escapeHtml(eq.cupi) +
+            '</span><span class="opacity-70">·</span>' +
+            '<span class="text-sm font-semibold">' +
+            escapeHtml(theme.label) +
+            '</span></div>' +
+            '<p class="text-xs opacity-90 truncate">' +
+            escapeHtml(eq.tipo) +
+            ' · ' +
+            escapeHtml(eq.modelo) +
+            '</p></div></div>' +
+            '<div class="flex items-center gap-2 shrink-0">' +
+            (!isDecommissioned
+              ? '<button id="btn-edit-eq" type="button" class="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg bg-white/95 text-slate-900 text-xs font-semibold hover:bg-white transition-colors">Editar ficha</button>'
+              : '') +
+            '<button id="btn-delete-eq" type="button" class="inline-flex items-center gap-1 min-h-[38px] px-2.5 py-1.5 rounded-lg bg-black/20 text-white text-xs font-semibold hover:bg-black/35 transition-colors" title="Eliminar ficha (requiere clave)">Eliminar</button>' +
+            '</div></div>';
+
+          html += '<div class="p-4 sm:p-5 space-y-4 bg-white/85">';
+          html +=
+            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">' +
+            '<div><div class="text-xs text-slate-500">Edificio / Sector / Ruta</div><div class="font-semibold text-slate-900">' +
+            escapeHtml(ubicFull) +
+            '</div></div>' +
+            '<div><div class="text-xs text-slate-500">Instalación · Próximo preventivo</div><div class="font-mono text-xs sm:text-sm font-semibold text-slate-900">' +
+            formatShortDate(eq.fechaInstalacion) +
+            ' · ' +
+            proxHtml +
+            '</div></div></div>';
+
+          if (isDecommissioned) {
+            html +=
+              '<div class="p-3.5 rounded-xl bg-slate-200/80 border border-slate-300 text-xs text-slate-800 space-y-1">' +
+              '<div class="font-bold text-slate-900">Equipo dado de baja · Registro bloqueado para carga y edición</div>' +
+              '<div>Fecha de baja: <span class="font-mono font-semibold">' +
+              formatShortDate(eq.fechaBaja) +
+              '</span>' +
+              (eq.motivoBaja ? ' · Motivo: <span class="font-semibold">' + escapeHtml(eq.motivoBaja) + '</span>' : '') +
+              '</div>' +
+              '<div class="text-slate-600">Puedes consultar su ficha técnica, preventivos e incidencias en las pestañas de abajo.</div>' +
+              '</div>';
+          } else {
+            // Selector rápido de color / estado operativo
+            html += '<div class="pt-2 border-t border-slate-200/80">';
+            html += '<div class="text-xs font-semibold text-slate-600 mb-2">Cambiar estado operativo del CUPI</div>';
+            html += '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2">';
+            var statusOpts = [
+              { id: 'funcionando', label: 'Funcionando', cls: 'bg-emerald-600 text-white border-emerald-700' },
+              { id: 'mantenimiento', label: 'Mantenimiento', cls: 'bg-amber-400 text-slate-950 border-amber-500' },
+              { id: 'error', label: 'Error / Falla', cls: 'bg-rose-600 text-white border-rose-700' },
+              { id: 'baja', label: 'Dar de baja', cls: 'bg-slate-600 text-white border-slate-700' },
+            ];
+            statusOpts.forEach(function (opt) {
+              var isAct = eq.estado === opt.id;
+              html +=
+                '<button type="button" data-change-status="' +
+                opt.id +
+                '" class="min-h-[44px] px-3 py-2 rounded-xl border text-xs font-semibold transition-colors whitespace-nowrap ' +
+                (isAct ? opt.cls : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50') +
+                '">' +
+                opt.label +
+                '</button>';
+            });
+            html += '</div>';
+
+            if (state.showBajaConfirm) {
+              html +=
+                '<form id="form-confirm-baja" class="mt-3 p-3.5 rounded-xl bg-slate-100 border border-slate-300 space-y-2.5">' +
+                '<div class="text-xs font-bold text-slate-800">Confirmar baja definitiva de ' +
+                escapeHtml(eq.cupi) +
+                ' (Color Gris · Dado de baja). Al confirmar, no se podrán cargar ni modificar más datos.</div>' +
+                '<input id="input-motivo-baja" type="text" required placeholder="Motivo de baja (ej: Compresor dañado / Reemplazado)" class="w-full min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs text-slate-900" />' +
+                '<div class="flex items-center gap-2 justify-end">' +
+                '<button id="btn-cancel-baja" type="button" class="min-h-[40px] px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700">Cancelar</button>' +
+                '<button type="submit" class="min-h-[40px] px-3.5 py-1.5 rounded-lg bg-slate-700 text-white text-xs font-semibold hover:bg-slate-800">Confirmar baja</button>' +
+                '</div></form>';
+            }
+
+            html += '</div>';
+
+            // Acciones principales
+            html +=
+              '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">' +
+              '<button id="btn-open-mnt" type="button" class="min-h-[46px] px-4 py-2.5 rounded-xl bg-[#0F4C81] text-white text-xs sm:text-sm font-semibold hover:bg-[#0C3D68] transition-colors">Registrar Mantenimiento</button>' +
+              '<button id="btn-open-inc" type="button" class="min-h-[46px] px-4 py-2.5 rounded-xl border border-rose-300 bg-rose-50 text-rose-800 text-xs sm:text-sm font-semibold hover:bg-rose-100 transition-colors">Reportar Incidencia</button>' +
+              '</div>';
+          }
+
+          html += '</div></section>';
+
+          // Pestañas internas
+          html += '<div class="grid grid-cols-3 gap-1 p-1 bg-slate-200/80 rounded-xl">';
+          [
+            { id: 'ficha', label: 'Datos de Placa' },
+            { id: 'preventivos', label: 'Preventivos (' + eqMnt.length + ')' },
+            { id: 'incidencias', label: 'Incidencias (' + eqInc.length + ')' },
+          ].forEach(function (t) {
+            var active = state.detailTab === t.id;
+            html +=
+              '<button type="button" data-detail-tab="' +
+              t.id +
+              '" class="min-h-[42px] px-2 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap truncate ' +
+              (active ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900') +
+              '">' +
+              escapeHtml(t.label) +
+              '</button>';
+          });
+          html += '</div>';
+
+          if (state.detailTab === 'ficha') {
+            var p = eq.datosPlaca || {};
+            var specs = [
+              ['Marca', p.marca || 'Sin especificar', false],
+              ['Modelo UI / Interior', eq.modelo || '—', false],
+              ['Modelo UE / Exterior', eq.modeloUE || '—', false],
+              ['N° de Serie', p.numeroSerie || '—', true],
+              ['Capacidad', p.capacidad || '—', false],
+              ['Refrigerante', p.refrigerante || '—', true],
+              ['Tensión / Voltaje', p.voltaje || '—', true],
+              ['Corriente Nominal', p.corrienteNominal || '—', true],
+            ];
+            html += '<div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 space-y-4">';
+            html +=
+              '<div class="flex items-center justify-between"><h3 class="text-sm font-bold text-slate-900">Especificaciones de Placa</h3>' +
+              '<span class="text-xs text-slate-500 font-mono">Ciclo: cada ' +
+              eq.frecuenciaPreventivoDias +
+              ' días</span></div>';
+            html += '<dl class="grid grid-cols-2 sm:grid-cols-4 gap-3.5 text-sm">';
+            specs.forEach(function (sp) {
+              html +=
+                '<div class="p-3 rounded-xl bg-slate-50 border border-slate-100">' +
+                '<dt class="text-[11px] text-slate-500">' +
+                sp[0] +
+                '</dt>' +
+                '<dd class="' +
+                (sp[2] ? 'font-mono text-xs ' : '') +
+                'font-semibold text-slate-900 mt-0.5 break-all">' +
+                escapeHtml(sp[1]) +
+                '</dd></div>';
+            });
+            html += '</dl>';
+            if (eq.observacionesGenerales) {
+              html +=
+                '<div class="pt-2 border-t border-slate-100"><div class="text-xs font-semibold text-slate-600 mb-1">Observaciones del equipo</div><p class="text-sm text-slate-700 leading-relaxed">' +
+                escapeHtml(eq.observacionesGenerales) +
+                '</p></div>';
+            }
+            html +=
+              '<div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">' +
+              '<span>Último preventivo: ' +
+              formatShortDate(eq.ultimoMantenimiento) +
+              '</span><span>Actualizado por: ' +
+              escapeHtml(eq.updatedBy) +
+              '</span></div></div>';
+          } else if (state.detailTab === 'preventivos') {
+            html += '<div class="rounded-2xl bg-white border border-slate-200 divide-y divide-slate-100">';
+            if (eqMnt.length === 0) {
+              html +=
+                '<div class="p-6 text-center space-y-2"><p class="text-sm font-medium text-slate-700">Sin mantenimientos preventivos registrados para ' +
+                escapeHtml(eq.cupi) +
+                '.</p></div>';
+            } else {
+              eqMnt.forEach(function (m) {
+                html += '<article class="p-4 space-y-2">';
+                html +=
+                  '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                  '<div class="text-xs text-slate-500"><span class="font-mono font-bold text-slate-900">' +
+                  formatShortDate(m.fecha) +
+                  '</span> · <span class="font-medium text-slate-700">' +
+                  escapeHtml(m.tecnico) +
+                  '</span></div>' +
+                  '<span class="font-mono text-xs text-[#0F4C81] font-semibold">Próx: ' +
+                  formatShortDate(m.proximaFecha) +
+                  '</span></div>';
+                html += '<ul class="text-xs text-slate-700 space-y-1 list-disc list-inside">';
+                (m.tareasRealizadas || []).forEach(function (t) {
+                  html += '<li>' + escapeHtml(t) + '</li>';
+                });
+                html += '</ul>';
+                var meas = [
+                  m.presionBaja ? 'P. Baja: ' + m.presionBaja : '',
+                  m.presionAlta ? 'P. Alta: ' + m.presionAlta : '',
+                  m.consumoAmperes ? 'Consumo: ' + m.consumoAmperes : '',
+                  m.tempRetorno ? 'Retorno: ' + m.tempRetorno : '',
+                  m.tempInyeccion ? 'Inyección: ' + m.tempInyeccion : '',
+                ]
+                  .filter(Boolean)
+                  .join(' · ');
+                if (meas) html += '<div class="font-mono text-xs text-slate-800">' + escapeHtml(meas) + '</div>';
+                if (m.observaciones) html += '<p class="text-xs text-slate-600">' + escapeHtml(m.observaciones) + '</p>';
+                html += '</article>';
+              });
+            }
+            html += '</div>';
+          } else {
+            html += '<div class="rounded-2xl bg-white border border-slate-200 divide-y divide-slate-100">';
+            if (eqInc.length === 0) {
+              html +=
+                '<div class="p-6 text-center"><p class="text-sm font-medium text-slate-700">Sin historial de incidencias para ' +
+                escapeHtml(eq.cupi) +
+                '.</p></div>';
+            } else {
+              eqInc.forEach(function (inc) {
+                var isOpen = inc.estadoIncidencia !== 'resuelta';
+                var statusLabel =
+                  inc.estadoIncidencia === 'resuelta'
+                    ? 'Resuelta'
+                    : inc.estadoIncidencia === 'en_proceso'
+                      ? 'En proceso'
+                      : 'Abierta';
+                html += '<article class="p-4 space-y-2.5">';
+                html +=
+                  '<div class="flex flex-wrap items-start justify-between gap-2">' +
+                  '<div><div class="text-xs text-slate-500"><span class="font-mono font-semibold text-slate-800">' +
+                  formatShortDate(inc.fecha) +
+                  ' ' +
+                  escapeHtml(inc.hora) +
+                  '</span> · Severidad ' +
+                  escapeHtml(inc.severidad) +
+                  ' · ' +
+                  escapeHtml(inc.tecnico) +
+                  '</div><h4 class="text-sm font-bold text-slate-900 mt-1">' +
+                  escapeHtml(inc.titulo) +
+                  '</h4></div>' +
+                  '<span class="text-xs font-semibold px-2.5 py-1 rounded-md whitespace-nowrap ' +
+                  (isOpen ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800') +
+                  '">' +
+                  statusLabel +
+                  '</span></div>';
+                html += '<p class="text-xs sm:text-sm text-slate-700">' + escapeHtml(inc.descripcion) + '</p>';
+                if (inc.solucionAplicada) {
+                  html +=
+                    '<div class="text-xs text-slate-700 bg-slate-50 border border-slate-100 rounded-xl p-2.5">' +
+                    '<span class="font-semibold text-slate-900">Solución:</span> ' +
+                    escapeHtml(inc.solucionAplicada) +
+                    (inc.repuestosUtilizados
+                      ? '<div class="mt-1 text-slate-600"><span class="font-semibold">Repuestos:</span> ' +
+                        escapeHtml(inc.repuestosUtilizados) +
+                        '</div>'
+                      : '') +
+                    '</div>';
+                }
+                if (isOpen && !isDecommissioned && state.resolvingIncidentId !== inc.id) {
+                  html +=
+                    '<button type="button" data-start-resolve="' +
+                    escapeHtml(inc.id) +
+                    '" class="min-h-[40px] px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700">Cerrar / Resolver Incidencia</button>';
+                }
+                if (state.resolvingIncidentId === inc.id && !isDecommissioned) {
+                  html +=
+                    '<form data-resolve-form="' +
+                    escapeHtml(inc.id) +
+                    '" class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">' +
+                    '<input name="solucion" type="text" required placeholder="Describe la reparación o solución aplicada..." class="w-full min-h-[42px] px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs" />' +
+                    '<input name="repuestos" type="text" placeholder="Repuestos utilizados (opcional)" class="w-full min-h-[42px] px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs" />' +
+                    '<label class="flex items-center gap-2 text-xs font-medium text-slate-700"><input name="reset_cycle" type="checkbox" checked class="w-4 h-4 accent-[#0F4C81]" /><span>Reiniciar ciclo de mantenimiento (' +
+                    (eq.frecuenciaPreventivoDias || 90) +
+                    ' días desde la reparación)</span></label>' +
+                    '<label class="flex items-center gap-2 text-xs font-medium text-slate-700"><input name="restaurar" type="checkbox" checked class="w-4 h-4 accent-emerald-600" /><span>Cambiar equipo a Funcionando (Verde)</span></label>' +
+                    '<div class="flex justify-end gap-2">' +
+                    '<button type="button" data-cancel-resolve="1" class="min-h-[38px] px-3 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700">Cancelar</button>' +
+                    '<button type="submit" class="min-h-[38px] px-3 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Marcar Resuelta</button>' +
+                    '</div></form>';
+                }
+                html += '</article>';
+              });
+            }
+            html += '</div>';
+          }
+
+          html += '</div>';
+          return html;
+        }
+
+        function bindEquipmentDetailEvents(eq) {
+          if (!eq) return;
+          var isDecommissioned = eq.estado === 'baja';
+          var backBtn = document.getElementById('btn-back-mobile');
+          if (backBtn) {
+            backBtn.addEventListener('click', function () {
+              state.mobileShowDetail = false;
+              renderEquiposView();
+            });
+          }
+
+          var editBtn = document.getElementById('btn-edit-eq');
+          if (editBtn && !isDecommissioned) {
+            editBtn.addEventListener('click', function () {
+              openEquipmentModal(eq);
+            });
+          }
+
+          var delBtn = document.getElementById('btn-delete-eq');
+          if (delBtn) {
+            delBtn.addEventListener('click', function () {
+              openDeleteEquipmentModal(eq);
+            });
+          }
+
+          var mntBtn = document.getElementById('btn-open-mnt');
+          if (mntBtn && !isDecommissioned) {
+            mntBtn.addEventListener('click', function () {
+              openMaintenanceModal(eq);
+            });
+          }
+
+          var incBtn = document.getElementById('btn-open-inc');
+          if (incBtn && !isDecommissioned) {
+            incBtn.addEventListener('click', function () {
+              openIncidentModal(eq);
+            });
+          }
+
+          document.querySelectorAll('[data-detail-tab]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              state.detailTab = btn.getAttribute('data-detail-tab');
+              renderEquiposView();
+            });
+          });
+
+          if (!isDecommissioned) {
+            document.querySelectorAll('[data-change-status]').forEach(function (btn) {
+              btn.addEventListener('click', async function () {
+                var next = btn.getAttribute('data-change-status');
+                if (next === 'baja' && eq.estado !== 'baja') {
+                  state.showBajaConfirm = true;
+                  renderEquiposView();
+                  return;
+                }
+                state.showBajaConfirm = false;
+                eq.estado = next;
+                eq.updatedAt = new Date().toISOString();
+                eq.updatedBy = state.technicianName;
+                await dispatchOperation({
+                  id: 'op-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                  action: 'UPSERT_EQUIPO',
+                  cupi: eq.cupi,
+                  data: serializeEquipoForSheet(eq),
+                  clientTimestamp: new Date().toISOString(),
+                });
+                showToast(eq.cupi + ' actualizado a: ' + STATUS_THEMES[next].label);
+                renderAll();
+              });
+            });
+          }
+
+          var formBaja = document.getElementById('form-confirm-baja');
+          if (formBaja) {
+            formBaja.addEventListener('submit', async function (e) {
+              e.preventDefault();
+              var motivoInput = document.getElementById('input-motivo-baja');
+              eq.estado = 'baja';
+              eq.fechaBaja = isoToday();
+              eq.motivoBaja = (motivoInput && motivoInput.value.trim()) || 'Equipo dado de baja';
+              eq.updatedAt = new Date().toISOString();
+              eq.updatedBy = state.technicianName;
+              state.showBajaConfirm = false;
+              state.resolvingIncidentId = null;
+              await dispatchOperation({
+                id: 'op-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                action: 'UPSERT_EQUIPO',
+                cupi: eq.cupi,
+                data: serializeEquipoForSheet(eq),
+                clientTimestamp: new Date().toISOString(),
+              });
+              showToast(eq.cupi + ' dado de baja. Ficha bloqueada para carga y edición.');
+              renderAll();
+            });
+          }
+
+          var cancelBaja = document.getElementById('btn-cancel-baja');
+          if (cancelBaja) {
+            cancelBaja.addEventListener('click', function () {
+              state.showBajaConfirm = false;
+              renderEquiposView();
+            });
+          }
+
+          document.querySelectorAll('[data-start-resolve]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              state.resolvingIncidentId = btn.getAttribute('data-start-resolve');
+              renderEquiposView();
+            });
+          });
+
+          var cancelResolve = document.querySelector('[data-cancel-resolve]');
+          if (cancelResolve) {
+            cancelResolve.addEventListener('click', function () {
+              state.resolvingIncidentId = null;
+              renderEquiposView();
+            });
+          }
+
+          document.querySelectorAll('[data-resolve-form]').forEach(function (form) {
+            form.addEventListener('submit', async function (e) {
+              e.preventDefault();
+              if (eq.estado === 'baja') return;
+              var incId = form.getAttribute('data-resolve-form');
+              var inc = state.incidents.find(function (i) {
+                return i.id === incId;
+              });
+              if (!inc) return;
+              var sol = form.querySelector('[name="solucion"]').value.trim();
+              var rep = form.querySelector('[name="repuestos"]').value.trim();
+              var chk = form.querySelector('[name="restaurar"]');
+              var resetChk = form.querySelector('[name="reset_cycle"]');
+              var fechaRes = isoToday();
+              inc.estadoIncidencia = 'resuelta';
+              inc.solucionAplicada = sol || 'Incidencia corregida';
+              inc.repuestosUtilizados = rep || undefined;
+              inc.fechaResolucion = fechaRes;
+              var eqChanged = false;
+              if (resetChk && resetChk.checked) {
+                var baseDate = inc.fecha || fechaRes;
+                eq.ultimoMantenimiento = baseDate;
+                eq.proximoMantenimiento = addDaysIso(baseDate, eq.frecuenciaPreventivoDias || 90);
+                eqChanged = true;
+              }
+              if (chk && chk.checked) {
+                eq.estado = 'funcionando';
+                eqChanged = true;
+              }
+              if (eqChanged) {
+                eq.updatedAt = new Date().toISOString();
+                eq.updatedBy = state.technicianName;
+              }
+              state.resolvingIncidentId = null;
+              await dispatchOperation({
+                id: 'op-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                action: 'UPSERT_INCIDENCIA',
+                cupi: eq.cupi,
+                data: serializeIncidenciaForSheet(inc),
+                equipoUpdate: eqChanged ? serializeEquipoForSheet(eq) : undefined,
+                clientTimestamp: new Date().toISOString(),
+              });
+              showToast(
+                resetChk && resetChk.checked
+                  ? 'Incidencia resuelta y próximo mantenimiento reprogramado para ' + formatShortDate(eq.proximoMantenimiento) + '.'
+                  : 'Incidencia resuelta para ' + eq.cupi + '.'
+              );
+              renderAll();
+            });
+          });
+        }
+
+        function renderAlertsView() {
+          var container = document.getElementById('view-alertas');
+          if (!container) return;
+
+          var alerts = computeCriticalAlerts();
+          var criticalCount = alerts.filter(function (a) {
+            return a.severidad === 'critica';
+          }).length;
+          var warningCount = alerts.filter(function (a) {
+            return a.severidad === 'advertencia';
+          }).length;
+          var perm = typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
+
+          var html = '';
+          html +=
+            '<div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">' +
+            '<div><h2 class="text-lg font-bold text-slate-900">Alertas Críticas y Mantenimiento</h2>' +
+            '<p class="text-xs sm:text-sm text-slate-600 mt-0.5">Recordatorios automáticos de mantenimientos preventivos vencidos, próximos a vencer (15 días) y fallas activas.</p></div>' +
+            (perm !== 'unsupported'
+              ? '<button id="btn-req-notif" type="button" class="min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 ' +
+                (perm === 'granted'
+                  ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
+                  : 'bg-[#0F4C81] text-white hover:bg-[#0C3D68]') +
+                '">' +
+                (perm === 'granted' ? 'Notificaciones activas' : 'Activar avisos del dispositivo') +
+                '</button>'
+              : '') +
+            '</div>';
+
+          html +=
+            '<div class="grid grid-cols-3 gap-3">' +
+            '<div class="rounded-2xl bg-white border border-slate-200 p-3.5"><div class="text-xs text-slate-500">Críticas</div><div class="font-mono text-2xl font-bold text-rose-600 mt-0.5 tabular-nums">' +
+            criticalCount +
+            '</div></div>' +
+            '<div class="rounded-2xl bg-white border border-slate-200 p-3.5"><div class="text-xs text-slate-500">Próximos 15 d</div><div class="font-mono text-2xl font-bold text-amber-600 mt-0.5 tabular-nums">' +
+            warningCount +
+            '</div></div>' +
+            '<div class="rounded-2xl bg-white border border-slate-200 p-3.5"><div class="text-xs text-slate-500">Total avisos</div><div class="font-mono text-2xl font-bold text-slate-900 mt-0.5 tabular-nums">' +
+            alerts.length +
+            '</div></div></div>';
+
+          if (alerts.length === 0) {
+            html +=
+              '<div class="rounded-2xl bg-white border border-slate-200 p-8 text-center"><p class="text-sm font-semibold text-slate-800">Todos los equipos activos están al día con su mantenimiento preventivo.</p></div>';
+          } else {
+            html += '<div class="rounded-2xl bg-white border border-slate-200 divide-y divide-slate-100 overflow-hidden">';
+            alerts.forEach(function (al) {
+              var iconBg =
+                al.severidad === 'critica'
+                  ? 'bg-rose-100 text-rose-700'
+                  : al.severidad === 'advertencia'
+                    ? 'bg-amber-100 text-amber-800'
+                    : 'bg-slate-100 text-slate-700';
+              html +=
+                '<button type="button" data-alert-cupi="' +
+                escapeHtml(al.cupi) +
+                '" class="w-full min-h-[68px] p-4 flex items-center justify-between gap-3 text-left hover:bg-slate-50 transition-colors">' +
+                '<div class="flex items-start gap-3 min-w-0">' +
+                '<div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ' +
+                iconBg +
+                '">' +
+                getStatusIconSvg(al.estadoEquipo, 'w-5 h-5') +
+                '</div>' +
+                '<div class="min-w-0">' +
+                '<div class="flex items-center gap-2 flex-wrap"><span class="font-mono text-xs font-bold text-slate-900">' +
+                escapeHtml(al.cupi) +
+                '</span><span class="text-slate-300">·</span><span class="text-xs font-bold text-slate-900">' +
+                escapeHtml(al.titulo) +
+                '</span></div>' +
+                '<div class="text-xs text-slate-600 mt-0.5 truncate">' +
+                escapeHtml(al.modelo) +
+                ' · ' +
+                escapeHtml(al.lugarAsignado) +
+                '</div>' +
+                '<div class="text-xs text-slate-500 mt-0.5">' +
+                escapeHtml(al.detalle) +
+                '</div></div></div>' +
+                '<div class="hidden sm:block shrink-0">' +
+                renderStatusBadgeHtml(al.estadoEquipo, 'sm') +
+                '</div></button>';
+            });
+            html += '</div>';
+          }
+
+          container.innerHTML = html;
+
+          var notifBtn = document.getElementById('btn-req-notif');
+          if (notifBtn) {
+            notifBtn.addEventListener('click', async function () {
+              if (typeof Notification === 'undefined') return;
+              var p = await Notification.requestPermission();
+              if (p === 'granted') {
+                new Notification('ClimaBase CUPI · Recordatorios Críticos', {
+                  body: 'Tienes ' + criticalCount + ' alertas críticas y ' + warningCount + ' mantenimientos próximos.',
+                });
+              }
+              renderAlertsView();
+            });
+          }
+
+          container.querySelectorAll('[data-alert-cupi]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              state.selectedCupi = btn.getAttribute('data-alert-cupi');
+              state.mobileShowDetail = true;
+              switchTab('equipos');
+            });
+          });
+        }
+
+        function renderReportsView() {
+          var container = document.getElementById('view-reportes');
+          if (!container) return;
+
+          var monthMaintCount = state.maintenances.filter(function (m) {
+            return m.fecha.indexOf(state.selectedReportMonth) === 0;
+          }).length;
+          var monthIncCount = state.incidents.filter(function (i) {
+            return i.fecha.indexOf(state.selectedReportMonth) === 0;
+          }).length;
+          var filteredEquipCount =
+            state.reportStatusFilter === 'todos'
+              ? state.equipment.length
+              : state.equipment.filter(function (e) {
+                  return e.estado === state.reportStatusFilter;
+                }).length;
+
+          var html = '<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">';
+
+          html +=
+            '<section class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 space-y-4">' +
+            '<div><h2 class="text-base font-bold text-slate-900">Reporte Mensual de Servicios Técnicos (PDF)</h2>' +
+            '<p class="text-xs text-slate-600 mt-0.5">Incluye mantenimientos preventivos realizados e historial de incidencias vinculadas por N° CUPI.</p></div>' +
+            '<div><label class="block text-xs font-semibold text-slate-700 mb-1.5">Seleccionar mes del reporte</label>' +
+            '<input id="input-report-month" type="month" value="' +
+            escapeHtml(state.selectedReportMonth) +
+            '" class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 font-mono text-sm" /></div>' +
+            '<div class="grid grid-cols-2 gap-3 text-xs">' +
+            '<div class="p-3 rounded-xl bg-slate-50 border border-slate-100"><div class="text-slate-500">Preventivos del período</div><div class="font-mono text-xl font-bold text-slate-900 mt-0.5 tabular-nums">' +
+            monthMaintCount +
+            '</div></div>' +
+            '<div class="p-3 rounded-xl bg-slate-50 border border-slate-100"><div class="text-slate-500">Incidencias del período</div><div class="font-mono text-xl font-bold text-slate-900 mt-0.5 tabular-nums">' +
+            monthIncCount +
+            '</div></div></div>' +
+            '<button id="btn-export-monthly-pdf" type="button" class="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-[#0F4C81] text-white text-sm font-semibold hover:bg-[#0C3D68]">Exportar Reporte Mensual (PDF)</button>' +
+            '</section>';
+
+          html +=
+            '<section class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 space-y-4">' +
+            '<div><h2 class="text-base font-bold text-slate-900">Reporte de Estado de Equipos (PDF / CSV)</h2>' +
+            '<p class="text-xs text-slate-600 mt-0.5">Exporta el inventario filtrado por estado operativo (Verde, Rojo, Amarillo, Gris) con datos de placa.</p></div>' +
+            '<div><label class="block text-xs font-semibold text-slate-700 mb-1.5">Filtrar estado a incluir (' +
+            filteredEquipCount +
+            ' equipos)</label>' +
+            '<select id="select-report-status" class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm">' +
+            '<option value="todos"' +
+            (state.reportStatusFilter === 'todos' ? ' selected' : '') +
+            '>Todos los estados (' +
+            state.equipment.length +
+            ')</option>' +
+            '<option value="funcionando"' +
+            (state.reportStatusFilter === 'funcionando' ? ' selected' : '') +
+            '>Funcionando · Verde</option>' +
+            '<option value="error"' +
+            (state.reportStatusFilter === 'error' ? ' selected' : '') +
+            '>Error / Falla · Rojo</option>' +
+            '<option value="mantenimiento"' +
+            (state.reportStatusFilter === 'mantenimiento' ? ' selected' : '') +
+            '>En mantenimiento · Amarillo</option>' +
+            '<option value="baja"' +
+            (state.reportStatusFilter === 'baja' ? ' selected' : '') +
+            '>Dado de baja · Gris</option>' +
+            '</select></div>' +
+            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">' +
+            '<button id="btn-export-status-pdf" type="button" class="min-h-[46px] px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-semibold hover:bg-slate-800">Exportar Estado PDF</button>' +
+            '<button id="btn-export-status-csv" type="button" class="min-h-[46px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs sm:text-sm font-semibold hover:bg-slate-50">Exportar Estado CSV</button>' +
+            '</div></section></div>';
+
+          html +=
+            '<section class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 space-y-3">' +
+            '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">' +
+            '<div><h3 class="text-sm font-bold text-slate-900">Exportación Automática al Inicio de Período</h3>' +
+            '<p class="text-xs text-slate-600 mt-0.5">Descarga automáticamente el reporte de estado al abrir la aplicación cuando inicia un nuevo mes.</p></div>' +
+            '<button id="btn-toggle-autoreport" type="button" class="min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 ' +
+            (state.autoReportConfig.enabled
+              ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+              : 'bg-slate-100 text-slate-700 border border-slate-300 hover:bg-slate-200') +
+            '">' +
+            (state.autoReportConfig.enabled ? 'Automático: Activado' : 'Automático: Desactivado') +
+            '</button></div>';
+
+          if (state.autoReportConfig.enabled) {
+            html +=
+              '<div class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-100">' +
+              '<div><label class="block text-xs font-medium text-slate-600 mb-1">Formato automático</label>' +
+              '<select id="select-auto-format" class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold">' +
+              '<option value="PDF"' +
+              (state.autoReportConfig.format === 'PDF' ? ' selected' : '') +
+              '>PDF (con colores de estado)</option>' +
+              '<option value="CSV"' +
+              (state.autoReportConfig.format === 'CSV' ? ' selected' : '') +
+              '>CSV (planilla de cálculo)</option>' +
+              '</select></div>' +
+              '<div><label class="block text-xs font-medium text-slate-600 mb-1">Frecuencia</label>' +
+              '<select id="select-auto-freq" class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold">' +
+              '<option value="monthly"' +
+              (state.autoReportConfig.frequency === 'monthly' ? ' selected' : '') +
+              '>Mensual (cierre de mes)</option>' +
+              '<option value="weekly"' +
+              (state.autoReportConfig.frequency === 'weekly' ? ' selected' : '') +
+              '>Semanal</option>' +
+              '</select></div></div>';
+          }
+
+          html += '</section>';
+          container.innerHTML = html;
+
+          document.getElementById('input-report-month').addEventListener('change', function (e) {
+            state.selectedReportMonth = e.target.value;
+            renderReportsView();
+          });
+          document.getElementById('btn-export-monthly-pdf').addEventListener('click', function () {
+            exportMonthlyServicesPDF(state.selectedReportMonth);
+          });
+          document.getElementById('select-report-status').addEventListener('change', function (e) {
+            state.reportStatusFilter = e.target.value;
+            renderReportsView();
+          });
+          document.getElementById('btn-export-status-pdf').addEventListener('click', function () {
+            exportEquipmentStatusPDF(state.reportStatusFilter);
+          });
+          document.getElementById('btn-export-status-csv').addEventListener('click', function () {
+            exportEquipmentStatusCSV(state.reportStatusFilter);
+          });
+          document.getElementById('btn-toggle-autoreport').addEventListener('click', async function () {
+            state.autoReportConfig.enabled = !state.autoReportConfig.enabled;
+            await saveLocalOnly();
+            renderReportsView();
+          });
+
+          var fmtSel = document.getElementById('select-auto-format');
+          if (fmtSel) {
+            fmtSel.addEventListener('change', async function (e) {
+              state.autoReportConfig.format = e.target.value;
+              await saveLocalOnly();
+            });
+          }
+          var freqSel = document.getElementById('select-auto-freq');
+          if (freqSel) {
+            freqSel.addEventListener('change', async function (e) {
+              state.autoReportConfig.frequency = e.target.value;
+              await saveLocalOnly();
+            });
+          }
+        }
+
+        function renderSyncSecurityView() {
+          var container = document.getElementById('view-sincronizacion');
+          if (!container) return;
+
+          var effective = isEffectiveOnline();
+          var html = '';
+
+          html +=
+            '<section class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 space-y-4">' +
+            '<h2 class="text-base font-bold text-slate-900">Operario, Conexión a Google Sheets y Seguridad</h2>' +
+            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+            '<div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Nombre del técnico / operario</label>' +
+            '<input id="input-tech-name" type="text" value="' +
+            escapeHtml(state.technicianName) +
+            '" class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-medium" /></div>' +
+            '<div><label class="block text-xs font-semibold text-slate-600 mb-1.5">Clave para eliminar fichas</label>' +
+            '<input id="input-delete-pin" type="password" value="' +
+            escapeHtml(state.deletePin) +
+            '" class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 font-mono text-sm" /></div>' +
+            '</div>' +
+            '<div><label class="block text-xs font-semibold text-slate-600 mb-1.5">URL de Google Apps Script (Web App)</label>' +
+            '<div class="flex flex-col sm:flex-row gap-2">' +
+            '<input id="input-sheets-url" type="url" value="' +
+            escapeHtml(state.sheetsUrl) +
+            '" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 font-mono text-xs" />' +
+            '<button id="btn-pull-sheets" type="button" ' +
+            (!effective ? 'disabled ' : '') +
+            'class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-slate-50 text-slate-800 text-xs font-semibold hover:bg-slate-100 disabled:opacity-50 whitespace-nowrap">Leer desde Sheets</button>' +
+            '</div></div>' +
+            '</section>';
+
+          html +=
+            '<section class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 space-y-4">' +
+            '<div class="flex flex-wrap items-center justify-between gap-3">' +
+            '<div><h3 class="text-sm font-bold text-slate-900">' +
+            (state.isSyncing
+              ? 'Sincronizando con Google Sheets...'
+              : effective
+                ? 'Conectado a red'
+                : 'Modo sin conexión activo') +
+            '</h3><p class="text-xs text-slate-500">' +
+            (state.lastSyncAt
+              ? 'Última sincronización: ' + new Date(state.lastSyncAt).toLocaleString('es-AR')
+              : 'Base local activa + respaldo en Google Sheets') +
+            '</p></div>' +
+            '<button id="btn-sync-now" type="button" ' +
+            (!effective || state.isSyncing ? 'disabled ' : '') +
+            'class="min-h-[44px] px-4 py-2 rounded-xl bg-[#0F4C81] text-white text-xs font-semibold disabled:opacity-50">Enviar pendientes (' +
+            state.pendingOps.length +
+            ')</button>' +
+            '</div>' +
+            '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200">' +
+            '<div><div class="text-xs font-bold text-slate-800">Simular trabajo sin señal (Prueba Offline)</div>' +
+            '<div class="text-xs text-slate-500">Permite probar cargas en campo sin señal y ver cómo se encolan.</div></div>' +
+            '<button id="btn-toggle-sim-offline" type="button" class="min-h-[42px] px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 ' +
+            (state.simulatedOffline
+              ? 'bg-amber-500 text-slate-950'
+              : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100') +
+            '">' +
+            (state.simulatedOffline ? 'Desactivar modo offline' : 'Trabajar sin conexión') +
+            '</button></div>' +
+            '<div><div class="flex items-center justify-between text-xs font-semibold text-slate-700 mb-2">' +
+            '<span>Cola de cambios pendientes</span><span class="font-mono">' +
+            state.pendingOps.length +
+            ' pendiente(s)</span></div>' +
+            (state.pendingOps.length === 0
+              ? '<div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs text-emerald-800 font-medium">Sin operaciones pendientes en cola.</div>'
+              : '<div class="rounded-xl border border-amber-200 bg-amber-50/60 divide-y divide-amber-200/60">' +
+                state.pendingOps
+                  .map(function (op) {
+                    return (
+                      '<div class="p-3 flex items-center justify-between gap-2 text-xs"><div><span class="font-mono font-bold text-slate-900">' +
+                      escapeHtml(op.action || op.opType || 'OP') +
+                      '</span> <span class="text-slate-600 ml-2">CUPI: ' +
+                      escapeHtml(op.cupi) +
+                      '</span></div><span class="font-mono text-amber-800">' +
+                      formatShortDate(op.clientTimestamp) +
+                      '</span></div>'
+                    );
+                  })
+                  .join('') +
+                '</div>') +
+            '</div></section>';
+
+          // Copia de seguridad JSON y limpieza de base de prueba
+          html +=
+            '<section class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 space-y-3">' +
+            '<h3 class="text-sm font-bold text-slate-900">Copia de Seguridad Local (JSON) y Base Inicial</h3>' +
+            '<p class="text-xs text-slate-600">Exporta un archivo JSON con todo el inventario e historial o vacía los datos de ejemplo para empezar de cero con tu relevamiento real.</p>' +
+            '<div class="flex flex-wrap gap-2.5 pt-1">' +
+            '<button id="btn-export-json" type="button" class="min-h-[42px] px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">Exportar JSON</button>' +
+            '<button id="btn-import-json" type="button" class="min-h-[42px] px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs font-semibold hover:bg-slate-50">Importar JSON</button>' +
+            '<button id="btn-clear-seed" type="button" class="min-h-[42px] px-4 py-2 rounded-xl border border-rose-300 bg-rose-50 text-rose-800 text-xs font-semibold hover:bg-rose-100">Vaciar base de ejemplo (empezar en limpio)</button>' +
+            '</div></section>';
+
+          container.innerHTML = html;
+
+          document.getElementById('input-tech-name').addEventListener('change', async function (e) {
+            state.technicianName = e.target.value.trim() || 'Operario de Turno';
+            await saveLocalOnly();
+            showToast('Técnico actualizado: ' + state.technicianName);
+          });
+
+          document.getElementById('input-delete-pin').addEventListener('change', async function (e) {
+            var val = e.target.value.trim();
+            if (val) {
+              state.deletePin = val;
+              await saveLocalOnly();
+              showToast('Clave de eliminación actualizada.');
+            }
+          });
+
+          document.getElementById('input-sheets-url').addEventListener('change', async function (e) {
+            state.sheetsUrl = e.target.value.trim();
+            await saveLocalOnly();
+            showToast('URL de Google Sheets guardada.');
+          });
+
+          document.getElementById('btn-pull-sheets').addEventListener('click', async function () {
+            await pullFromGoogleSheets(true);
+          });
+
+          document.getElementById('btn-sync-now').addEventListener('click', async function () {
+            await syncPendingQueue(false);
+          });
+
+          document.getElementById('btn-toggle-sim-offline').addEventListener('click', async function () {
+            state.simulatedOffline = !state.simulatedOffline;
+            await saveLocalOnly();
+            if (isEffectiveOnline() && state.pendingOps.length > 0) {
+              await syncPendingQueue(false);
+            } else {
+              renderAll();
+            }
+          });
+
+          document.getElementById('btn-export-json').addEventListener('click', exportBackupJson);
+          document.getElementById('btn-import-json').addEventListener('click', function () {
+            document.getElementById('import-json-input').click();
+          });
+
+          document.getElementById('btn-clear-seed').addEventListener('click', async function () {
+            state.equipment = [];
+            state.maintenances = [];
+            state.incidents = [];
+            state.pendingOps = [];
+            state.selectedCupi = null;
+            state.mobileShowDetail = false;
+            await saveLocalOnly();
+            showToast('Base vaciada. Ya podés cargar tus equipos reales.');
+            renderAll();
+          });
+        }
+
+        function renderAll() {
+          updateNavAndStatusBars();
+          renderEquiposView();
+          renderAlertsView();
+          renderReportsView();
+          renderSyncSecurityView();
+        }
+
+        function switchTab(tab) {
+          state.activeTab = tab;
+          renderAll();
+        }
+
+        // =========================================================================
+        // 9. MODALES: CARGAR/EDITAR EQUIPO, ELIMINAR CON CLAVE, PREVENTIVO E INCIDENCIAS
+        // =========================================================================
+        function closeModal() {
+          var root = document.getElementById('modal-root');
+          if (root) root.innerHTML = '';
+        }
+
+        function openDeleteEquipmentModal(eq) {
+          var root = document.getElementById('modal-root');
+          root.innerHTML =
+            '<div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/55 backdrop-blur-sm">' +
+            '<div class="w-full max-w-md rounded-t-3xl sm:rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden">' +
+            '<div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">' +
+            '<div><h2 class="text-base font-bold text-rose-700">Eliminar Ficha · ' +
+            escapeHtml(eq.cupi) +
+            '</h2><p class="text-xs text-slate-500">Acción restringida con clave de acceso</p></div>' +
+            '<button id="modal-close-btn" type="button" class="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100">✕</button>' +
+            '</div>' +
+            '<form id="modal-delete-form" class="p-5 space-y-4">' +
+            '<p class="text-xs text-slate-700 leading-relaxed">Se eliminará la ficha del equipo <span class="font-mono font-bold">' +
+            escapeHtml(eq.cupi) +
+            '</span> (' +
+            escapeHtml(eq.modelo) +
+            ') por carga errónea, unidad que no corresponde o eliminación definitiva.</p>' +
+            '<div id="modal-del-error" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800"></div>' +
+            '<div><label class="block text-xs font-semibold text-slate-700 mb-1">Clave de autorización *</label>' +
+            '<input id="input-delete-auth-pin" type="password" required autocomplete="off" placeholder="Ingresa la clave" class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 font-mono text-sm" /></div>' +
+            '<label class="flex items-center gap-2.5 text-xs font-medium text-slate-700 cursor-pointer">' +
+            '<input id="chk-delete-history" type="checkbox" checked class="w-4 h-4 accent-rose-600" />' +
+            '<span>Borrar también preventivos e incidencias vinculadas a ' +
+            escapeHtml(eq.cupi) +
+            '</span></label>' +
+            '<div class="pt-2 flex flex-col-reverse sm:flex-row gap-2.5 border-t border-slate-100">' +
+            '<button id="modal-cancel-btn" type="button" class="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700">Cancelar</button>' +
+            '<button type="submit" class="w-full sm:flex-1 min-h-[44px] px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700">Eliminar definitivamente</button>' +
+            '</div></form></div></div>';
+
+          document.getElementById('modal-close-btn').addEventListener('click', closeModal);
+          document.getElementById('modal-cancel-btn').addEventListener('click', closeModal);
+
+          document.getElementById('modal-delete-form').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            var pinInput = document.getElementById('input-delete-auth-pin').value.trim();
+            var errBox = document.getElementById('modal-del-error');
+            if (pinInput !== String(state.deletePin || DEFAULT_DELETE_PIN)) {
+              errBox.textContent = 'Clave incorrecta. No se eliminó la ficha.';
+              errBox.classList.remove('hidden');
+              return;
+            }
+
+            var delHist = document.getElementById('chk-delete-history').checked;
+            var targetCupi = eq.cupi;
+
+            state.equipment = state.equipment.filter(function (item) {
+              return item.cupi !== targetCupi;
+            });
+            if (delHist) {
+              state.maintenances = state.maintenances.filter(function (m) {
+                return m.cupi !== targetCupi;
+              });
+              state.incidents = state.incidents.filter(function (i) {
+                return i.cupi !== targetCupi;
+              });
+            }
+
+            if (state.selectedCupi === targetCupi) {
+              state.selectedCupi = state.equipment.length > 0 ? state.equipment[0].cupi : null;
+              state.mobileShowDetail = false;
+            }
+
+            await dispatchOperation({
+              id: 'op-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+              action: 'DELETE_EQUIPO',
+              cupi: targetCupi,
+              deleteHistory: delHist,
+              clientTimestamp: new Date().toISOString(),
+            });
+
+            closeModal();
+            showToast('Ficha ' + targetCupi + ' eliminada.');
+            renderAll();
+          });
+        }
+
+        function openEquipmentModal(initialEq) {
+          if (initialEq && initialEq.estado === 'baja') {
+            showToast('Los equipos dados de baja no pueden modificarse.');
+            return;
+          }
+          var isEditing = Boolean(initialEq);
+          var today = isoToday();
+          var eq = initialEq || {
+            cupi: '',
+            edificio: 'Edificio A',
+            sector: '',
+            tipo: 'Cassette',
+            modelo: '',
+            modeloUE: '',
+            fechaInstalacion: today,
+            lugarAsignado: '',
+            estado: 'funcionando',
+            frecuenciaPreventivoDias: 90,
+            proximoMantenimiento: addDaysIso(today, 90),
+            rutaOrden: '',
+            observacionesGenerales: '',
+            datosPlaca: {
+              marca: '',
+              numeroSerie: '',
+              capacidad: '',
+              refrigerante: 'R-410A',
+              voltaje: '220V ~ 50Hz',
+              corrienteNominal: '',
+              potenciaElectrica: '',
+              eficiencia: '',
+            },
+          };
+
+          var root = document.getElementById('modal-root');
+          root.innerHTML =
+            '<div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/55 backdrop-blur-sm">' +
+            '<div class="w-full max-w-2xl max-h-[92dvh] flex flex-col rounded-t-3xl sm:rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden">' +
+            '<div class="sm:hidden w-10 h-1.5 bg-slate-300 rounded-full mx-auto mt-3 mb-1 shrink-0"></div>' +
+            '<div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 shrink-0">' +
+            '<div><h2 class="text-lg font-bold text-slate-900">' +
+            (isEditing ? 'Editar Ficha · ' + escapeHtml(eq.cupi) : 'Cargar Nuevo Equipo') +
+            '</h2><p class="text-xs text-slate-500">' +
+            (isEditing
+              ? 'El N° CUPI no puede modificarse una vez cargado'
+              : 'El N° CUPI quedará bloqueado al guardar para evitar errores') +
+            '</p></div>' +
+            '<button id="modal-close-btn" type="button" class="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100">✕</button>' +
+            '</div>' +
+            '<form id="modal-equipment-form" class="overflow-y-auto px-5 py-4 space-y-4">' +
+            '<div id="modal-eq-error" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-sm font-medium text-rose-800"></div>' +
+            '<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">' +
+            '<div><label class="block text-xs font-semibold text-slate-700 mb-1">N° CUPI * ' +
+            (isEditing ? '(Bloqueado)' : '') +
+            '</label>' +
+            '<input name="cupi" type="text" required ' +
+            (isEditing ? 'readonly ' : '') +
+            'value="' +
+            escapeHtml(eq.cupi) +
+            '" placeholder="Ej: CUPI-A003" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 font-mono text-sm font-semibold uppercase ' +
+            (isEditing ? 'bg-slate-100 text-slate-600 cursor-not-allowed' : 'bg-white') +
+            '" /></div>' +
+            '<div><label class="block text-xs font-semibold text-slate-700 mb-1">Edificio *</label>' +
+            '<input name="edificio" list="edificio-options" type="text" required value="' +
+            escapeHtml(eq.edificio || 'Edificio A') +
+            '" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm" />' +
+            '<datalist id="edificio-options"><option value="Edificio A"><option value="Edificio B"><option value="Exterior / Patio"><option value="Depósito"></datalist></div>' +
+            '<div><label class="block text-xs font-semibold text-slate-700 mb-1">Tipo de Equipo</label>' +
+            '<select name="tipo" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm">' +
+            EQUIPMENT_TYPES.map(function (t) {
+              return '<option value="' + t + '"' + (eq.tipo === t ? ' selected' : '') + '>' + t + '</option>';
+            }).join('') +
+            '</select></div></div>' +
+            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+            '<div><label class="block text-xs font-semibold text-slate-700 mb-1">Sector / Ubicación Exacta *</label>' +
+            '<input name="sector" type="text" required value="' +
+            escapeHtml(eq.sector || eq.lugarAsignado || '') +
+            '" placeholder="Ej: Piso 2 · Sala de Enfermería" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>' +
+            '<div><label class="block text-xs font-semibold text-slate-700 mb-1">Orden / Ruta (opcional)</label>' +
+            '<input name="rutaOrden" type="text" value="' +
+            escapeHtml(eq.rutaOrden || '') +
+            '" placeholder="Ej: A-14" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 font-mono text-sm" /></div></div>' +
+            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+            '<div><label class="block text-xs font-semibold text-slate-700 mb-1">Modelo (Unidad / Evaporadora) *</label>' +
+            '<input name="modelo" type="text" required value="' +
+            escapeHtml(eq.modelo) +
+            '" placeholder="Ej: Surrey 553AIQ1801F" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>' +
+            '<div><label class="block text-xs font-semibold text-slate-700 mb-1">Modelo Condensadora / UE (si aplica)</label>' +
+            '<input name="modeloUE" type="text" value="' +
+            escapeHtml(eq.modeloUE || '') +
+            '" placeholder="Ej: Surrey 553AOQ1801F" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div></div>' +
+            '<div class="grid grid-cols-1 sm:grid-cols-4 gap-3">' +
+            '<div><label class="block text-xs font-semibold text-slate-700 mb-1">Fecha Instalación</label>' +
+            '<input name="fechaInstalacion" type="date" value="' +
+            escapeHtml(eq.fechaInstalacion) +
+            '" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs" /></div>' +
+            '<div><label class="block text-xs font-semibold text-slate-700 mb-1">Estado</label>' +
+            '<select name="estado" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs">' +
+            '<option value="funcionando"' + (eq.estado === 'funcionando' ? ' selected' : '') + '>Funcionando (Verde)</option>' +
+            '<option value="mantenimiento"' + (eq.estado === 'mantenimiento' ? ' selected' : '') + '>En mantenimiento (Amarillo)</option>' +
+            '<option value="error"' + (eq.estado === 'error' ? ' selected' : '') + '>Error / Falla (Rojo)</option>' +
+            '<option value="baja"' + (eq.estado === 'baja' ? ' selected' : '') + '>Dado de baja (Gris)</option>' +
+            '</select></div>' +
+            '<div><label class="block text-xs font-semibold text-slate-700 mb-1">Ciclo Preventivo</label>' +
+            '<select name="frecuencia" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs">' +
+            [30, 60, 90, 180, 365]
+              .map(function (d) {
+                return '<option value="' + d + '"' + (Number(eq.frecuenciaPreventivoDias) === d ? ' selected' : '') + '>Cada ' + d + ' días</option>';
+              })
+              .join('') +
+            '</select></div>' +
+            '<div><label class="block text-xs font-semibold text-slate-700 mb-1">Próx. Mantenimiento</label>' +
+            '<input name="proximoMantenimiento" type="date" value="' +
+            escapeHtml(eq.proximoMantenimiento) +
+            '" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs" /></div></div>' +
+            '<h3 class="text-sm font-bold text-slate-900 border-b border-slate-100 pb-1 pt-2">Datos de Placa Técnica</h3>' +
+            '<div class="grid grid-cols-2 sm:grid-cols-4 gap-3">' +
+            '<div><label class="block text-xs text-slate-600 mb-1">Marca</label><input name="marca" type="text" value="' + escapeHtml(eq.datosPlaca.marca) + '" class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>' +
+            '<div><label class="block text-xs text-slate-600 mb-1">N° Serie</label><input name="numeroSerie" type="text" value="' + escapeHtml(eq.datosPlaca.numeroSerie) + '" class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 font-mono text-sm" /></div>' +
+            '<div><label class="block text-xs text-slate-600 mb-1">Capacidad / Frigorías</label><input name="capacidad" type="text" value="' + escapeHtml(eq.datosPlaca.capacidad) + '" class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>' +
+            '<div><label class="block text-xs text-slate-600 mb-1">Refrigerante</label><input name="refrigerante" type="text" value="' + escapeHtml(eq.datosPlaca.refrigerante) + '" class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 font-mono text-sm" /></div>' +
+            '<div><label class="block text-xs text-slate-600 mb-1">Tensión / Voltaje</label><input name="voltaje" type="text" value="' + escapeHtml(eq.datosPlaca.voltaje) + '" class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 font-mono text-sm" /></div>' +
+            '<div><label class="block text-xs text-slate-600 mb-1">Corriente (A)</label><input name="corrienteNominal" type="text" value="' + escapeHtml(eq.datosPlaca.corrienteNominal) + '" class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 font-mono text-sm" /></div>' +
+            '<div><label class="block text-xs text-slate-600 mb-1">Potencia</label><input name="potenciaElectrica" type="text" value="' + escapeHtml(eq.datosPlaca.potenciaElectrica) + '" class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 font-mono text-sm" /></div>' +
+            '<div><label class="block text-xs text-slate-600 mb-1">Eficiencia</label><input name="eficiencia" type="text" value="' + escapeHtml(eq.datosPlaca.eficiencia) + '" class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>' +
+            '</div>' +
+            '<div><label class="block text-xs text-slate-600 mb-1">Observaciones Generales</label>' +
+            '<textarea name="observacionesGenerales" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">' +
+            escapeHtml(eq.observacionesGenerales || '') +
+            '</textarea></div>' +
+            '<div class="pt-2 flex flex-col-reverse sm:flex-row gap-3 border-t border-slate-100">' +
+            '<button id="modal-cancel-btn" type="button" class="w-full sm:w-auto min-h-[46px] px-5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700">Cancelar</button>' +
+            '<button type="submit" class="w-full sm:flex-1 min-h-[46px] px-5 py-2.5 rounded-xl bg-[#0F4C81] text-white text-sm font-semibold hover:bg-[#0C3D68]">' +
+            (isEditing ? 'Guardar Cambios' : 'Registrar Equipo') +
+            '</button></div></form></div></div>';
+
+          document.getElementById('modal-close-btn').addEventListener('click', closeModal);
+          document.getElementById('modal-cancel-btn').addEventListener('click', closeModal);
+
+          var form = document.getElementById('modal-equipment-form');
+          var freqEl = form.querySelector('[name="frecuencia"]');
+          var instEl = form.querySelector('[name="fechaInstalacion"]');
+          var proxEl = form.querySelector('[name="proximoMantenimiento"]');
+          freqEl.addEventListener('change', function () {
+            if (!isEditing) proxEl.value = addDaysIso(instEl.value || isoToday(), Number(freqEl.value));
+          });
+
+          form.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            // Si está editando, el CUPI se mantiene estrictamente igual al original
+            var normCupi = isEditing ? eq.cupi : normalizeCupi(form.querySelector('[name="cupi"]').value);
+            var errBox = document.getElementById('modal-eq-error');
+            if (!normCupi) {
+              errBox.textContent = 'El N° CUPI es obligatorio.';
+              errBox.classList.remove('hidden');
+              return;
+            }
+            if (!isEditing && state.equipment.some(function (x) { return x.cupi === normCupi; })) {
+              errBox.textContent = 'Ya existe un equipo registrado con el CUPI ' + normCupi + '.';
+              errBox.classList.remove('hidden');
+              return;
+            }
+            var nowIso = new Date().toISOString();
+            var sectorVal = form.querySelector('[name="sector"]').value.trim();
+            var edificioVal = form.querySelector('[name="edificio"]').value.trim() || 'Sin asignar';
+            var nextEstado = form.querySelector('[name="estado"]').value;
+            var nextObj = {
+              cupi: normCupi,
+              edificio: edificioVal,
+              sector: sectorVal,
+              lugarAsignado: edificioVal + ' · ' + sectorVal,
+              tipo: form.querySelector('[name="tipo"]').value,
+              modelo: form.querySelector('[name="modelo"]').value.trim(),
+              modeloUE: form.querySelector('[name="modeloUE"]').value.trim(),
+              fechaInstalacion: form.querySelector('[name="fechaInstalacion"]').value || isoToday(),
+              estado: nextEstado,
+              frecuenciaPreventivoDias: Number(form.querySelector('[name="frecuencia"]').value) || 90,
+              ultimoMantenimiento: isEditing ? eq.ultimoMantenimiento : undefined,
+              proximoMantenimiento: form.querySelector('[name="proximoMantenimiento"]').value || addDaysIso(isoToday(), 90),
+              rutaOrden: form.querySelector('[name="rutaOrden"]').value.trim(),
+              observacionesGenerales: form.querySelector('[name="observacionesGenerales"]').value.trim(),
+              datosPlaca: {
+                marca: form.querySelector('[name="marca"]').value.trim(),
+                numeroSerie: form.querySelector('[name="numeroSerie"]').value.trim(),
+                capacidad: form.querySelector('[name="capacidad"]').value.trim(),
+                refrigerante: form.querySelector('[name="refrigerante"]').value.trim(),
+                voltaje: form.querySelector('[name="voltaje"]').value.trim(),
+                corrienteNominal: form.querySelector('[name="corrienteNominal"]').value.trim(),
+                potenciaElectrica: form.querySelector('[name="potenciaElectrica"]').value.trim(),
+                eficiencia: form.querySelector('[name="eficiencia"]').value.trim(),
+              },
+              fechaBaja: nextEstado === 'baja' ? (eq.fechaBaja || isoToday()) : undefined,
+              motivoBaja: nextEstado === 'baja' ? (eq.motivoBaja || 'Dado de baja') : undefined,
+              createdAt: isEditing ? eq.createdAt : nowIso,
+              updatedAt: nowIso,
+              updatedBy: state.technicianName,
+            };
+
+            if (isEditing) {
+              state.equipment = state.equipment.map(function (item) {
+                return item.cupi === normCupi ? nextObj : item;
+              });
+            } else {
+              state.equipment.unshift(nextObj);
+            }
+
+            state.selectedCupi = normCupi;
+            state.mobileShowDetail = true;
+
+            await dispatchOperation({
+              id: 'op-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+              action: 'UPSERT_EQUIPO',
+              cupi: normCupi,
+              data: serializeEquipoForSheet(nextObj),
+              clientTimestamp: nowIso,
+            });
+
+            closeModal();
+            showToast(
+              nextEstado === 'baja'
+                ? normCupi + ' dado de baja. Ficha bloqueada para carga y edición.'
+                : isEditing
+                  ? 'Ficha ' + normCupi + ' actualizada.'
+                  : 'Equipo ' + normCupi + ' registrado.'
+            );
+            renderAll();
+          });
+        }
+
+        function openMaintenanceModal(eq) {
+          if (eq.estado === 'baja') {
+            showToast('El equipo está dado de baja y no admite nuevos mantenimientos.');
+            return;
+          }
+          var today = isoToday();
+          var defaultProx = addDaysIso(today, eq.frecuenciaPreventivoDias || 90);
+          var root = document.getElementById('modal-root');
+
+          root.innerHTML =
+            '<div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/55 backdrop-blur-sm">' +
+            '<div class="w-full max-w-lg max-h-[92dvh] flex flex-col rounded-t-3xl sm:rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden">' +
+            '<div class="sm:hidden w-10 h-1.5 bg-slate-300 rounded-full mx-auto mt-3 mb-1 shrink-0"></div>' +
+            '<div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 shrink-0">' +
+            '<div><h2 class="text-base font-bold text-slate-900">Registrar Mantenimiento Preventivo</h2>' +
+            '<p class="text-xs text-slate-500 font-mono">' + escapeHtml(eq.cupi) + ' · ' + escapeHtml(eq.modelo) + '</p></div>' +
+            '<button id="modal-close-btn" type="button" class="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100">✕</button>' +
+            '</div>' +
+            '<form id="modal-mnt-form" class="overflow-y-auto px-5 py-4 space-y-4">' +
+            '<div class="grid grid-cols-2 gap-3">' +
+            '<div><label class="block text-xs font-semibold text-slate-700 mb-1">Fecha Realizada</label>' +
+            '<input name="fecha" type="date" required value="' + today + '" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 font-mono text-sm" /></div>' +
+            '<div><label class="block text-xs font-semibold text-slate-700 mb-1">Próx. Mantenimiento</label>' +
+            '<input name="proximaFecha" type="date" required value="' + defaultProx + '" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 font-mono text-sm" /></div></div>' +
+            '<div><label class="block text-xs font-semibold text-slate-700 mb-1">Técnico / Operario</label>' +
+            '<input name="tecnico" type="text" required value="' + escapeHtml(state.technicianName) + '" class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 text-sm" /></div>' +
+            '<div><span class="block text-xs font-semibold text-slate-700 mb-2">Tareas Realizadas</span><div class="space-y-1.5">' +
+            STANDARD_TASKS.map(function (t, idx) {
+              var checked = idx === 0 || idx === 5 ? ' checked' : '';
+              return (
+                '<label class="flex items-center justify-between gap-2 min-h-[42px] px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 cursor-pointer hover:bg-slate-50">' +
+                '<span>' + escapeHtml(t) + '</span>' +
+                '<input type="checkbox" name="task" value="' + escapeHtml(t) + '"' + checked + ' class="w-4 h-4 accent-[#0F4C81]" /></label>'
+              );
+            }).join('') +
+            '</div></div>' +
+            '<div class="grid grid-cols-3 gap-2.5">' +
+            '<div><label class="block text-xs text-slate-600 mb-1">Presión Baja</label><input name="presionBaja" type="text" placeholder="Ej: 120 PSI" class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs" /></div>' +
+            '<div><label class="block text-xs text-slate-600 mb-1">Presión Alta</label><input name="presionAlta" type="text" placeholder="Ej: 350 PSI" class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs" /></div>' +
+            '<div><label class="block text-xs text-slate-600 mb-1">Consumo (A)</label><input name="consumoAmperes" type="text" placeholder="Ej: 7.4 A" class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs" /></div>' +
+            '<div><label class="block text-xs text-slate-600 mb-1">Temp. Retorno</label><input name="tempRetorno" type="text" placeholder="Ej: 24 °C" class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs" /></div>' +
+            '<div><label class="block text-xs text-slate-600 mb-1">Temp. Inyección</label><input name="tempInyeccion" type="text" placeholder="Ej: 12 °C" class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs" /></div>' +
+            '</div>' +
+            '<div><label class="block text-xs text-slate-600 mb-1">Observaciones Técnicas</label>' +
+            '<textarea name="observaciones" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" placeholder="Estado general, limpieza, observaciones..."></textarea></div>' +
+            (eq.estado !== 'baja'
+              ? '<label class="flex items-center gap-3 min-h-[44px] px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 cursor-pointer"><input name="restaurar" type="checkbox" checked class="w-4 h-4 accent-emerald-600" /><span class="text-xs font-semibold text-emerald-900">Marcar equipo como Funcionando (Verde) al finalizar</span></label>'
+              : '') +
+            '<div class="pt-2 flex flex-col-reverse sm:flex-row gap-3 border-t border-slate-100">' +
+            '<button id="modal-cancel-btn" type="button" class="w-full sm:w-auto min-h-[46px] px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700">Cancelar</button>' +
+            '<button type="submit" class="w-full sm:flex-1 min-h-[46px] px-4 py-2.5 rounded-xl bg-[#0F4C81] text-white text-sm font-semibold hover:bg-[#0C3D68]">Guardar Mantenimiento</button>' +
+            '</div></form></div></div>';
+
+          document.getElementById('modal-close-btn').addEventListener('click', closeModal);
+          document.getElementById('modal-cancel-btn').addEventListener('click', closeModal);
+
+          var form = document.getElementById('modal-mnt-form');
+          var fechaEl = form.querySelector('[name="fecha"]');
+          var proxEl = form.querySelector('[name="proximaFecha"]');
+          fechaEl.addEventListener('change', function () {
+            proxEl.value = addDaysIso(fechaEl.value, eq.frecuenciaPreventivoDias || 90);
+          });
+
+          form.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            var tasks = [];
+            form.querySelectorAll('input[name="task"]:checked').forEach(function (chk) {
+              tasks.push(chk.value);
+            });
+            if (tasks.length === 0) tasks.push('Control preventivo general');
+
+            var record = {
+              id: 'mnt-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+              cupi: eq.cupi,
+              fecha: fechaEl.value,
+              proximaFecha: proxEl.value,
+              tecnico: form.querySelector('[name="tecnico"]').value.trim() || state.technicianName,
+              tareasRealizadas: tasks,
+              observaciones: form.querySelector('[name="observaciones"]').value.trim(),
+              presionBaja: form.querySelector('[name="presionBaja"]').value.trim(),
+              presionAlta: form.querySelector('[name="presionAlta"]').value.trim(),
+              consumoAmperes: form.querySelector('[name="consumoAmperes"]').value.trim(),
+              tempRetorno: form.querySelector('[name="tempRetorno"]').value.trim(),
+              tempInyeccion: form.querySelector('[name="tempInyeccion"]').value.trim(),
+              createdAt: new Date().toISOString(),
+            };
+
+            state.maintenances.unshift(record);
+            eq.ultimoMantenimiento = record.fecha;
+            eq.proximoMantenimiento = record.proximaFecha;
+            var restChk = form.querySelector('[name="restaurar"]');
+            if (restChk && restChk.checked && eq.estado !== 'baja') {
+              eq.estado = 'funcionando';
+            }
+            eq.updatedAt = new Date().toISOString();
+            eq.updatedBy = record.tecnico;
+            state.detailTab = 'preventivos';
+
+            await dispatchOperation({
+              id: 'op-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+              action: 'APPEND_PREVENTIVO',
+              cupi: eq.cupi,
+              data: serializePreventivoForSheet(record),
+              equipoUpdate: serializeEquipoForSheet(eq),
+              clientTimestamp: record.createdAt,
+            });
+
+            closeModal();
+            showToast('Mantenimiento registrado para ' + eq.cupi + '.');
+            renderAll();
+          });
+        }
+
+        function openIncidentModal(eq) {
+          if (eq.estado === 'baja') {
+            showToast('El equipo está dado de baja y no admite nuevas incidencias.');
+            return;
+          }
+          var now = new Date();
+          var today = isoToday();
+          var hora = now.toTimeString().slice(0, 5);
+          var root = document.getElementById('modal-root');
+
+          root.innerHTML =
+            '<div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/55 backdrop-blur-sm">' +
+            '<div class="w-full max-w-lg max-h-[92dvh] flex flex-col rounded-t-3xl sm:rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden">' +
+            '<div class="sm:hidden w-10 h-1.5 bg-slate-300 rounded-full mx-auto mt-3 mb-1 shrink-0"></div>' +
+            '<div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 shrink-0">' +
+            '<div><h2 class="text-base font-bold text-slate-900">Registrar Incidencia / Reparación</h2>' +
+            '<p class="text-xs text-slate-500 font-mono">Vinculada a ' + escapeHtml(eq.cupi) + ' · ' + escapeHtml(eq.sector || eq.lugarAsignado) + '</p></div>' +
+            '<button id="modal-close-btn" type="button" class="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100">✕</button>' +
+            '</div>' +
+            '<form id="modal-inc-form" class="overflow-y-auto px-5 py-4 space-y-4">' +
+            '<div class="grid grid-cols-2 gap-3">' +
+            '<div><label class="block text-xs font-semibold text-slate-700 mb-1">Fecha</label><input name="fecha" type="date" required value="' + today + '" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 font-mono text-sm" /></div>' +
+            '<div><label class="block text-xs font-semibold text-slate-700 mb-1">Hora</label><input name="hora" type="time" required value="' + hora + '" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 font-mono text-sm" /></div></div>' +
+            '<div><label class="block text-xs font-semibold text-slate-700 mb-1">Título de la Incidencia *</label>' +
+            '<input name="titulo" type="text" required placeholder="Ej: Falla código E4 / Fuga de refrigerante" class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 text-sm" /></div>' +
+            '<div class="grid grid-cols-2 gap-3">' +
+            '<div><label class="block text-xs font-semibold text-slate-700 mb-1">Severidad</label>' +
+            '<select name="severidad" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm">' +
+            '<option value="critica">Crítica (Equipo detenido)</option><option value="media" selected>Media (Rendimiento reducido)</option><option value="leve">Leve (Observación)</option></select></div>' +
+            '<div><label class="block text-xs font-semibold text-slate-700 mb-1">Estado Incidencia</label>' +
+            '<select name="estadoIncidencia" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm">' +
+            '<option value="abierta">Abierta</option><option value="en_proceso">En proceso</option><option value="resuelta">Resuelta en visita</option></select></div></div>' +
+            '<div><label class="block text-xs font-semibold text-slate-700 mb-1">Descripción de Falla / Diagnóstico *</label>' +
+            '<textarea name="descripcion" rows="2" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" placeholder="Síntomas observados, códigos de error..."></textarea></div>' +
+            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+            '<div><label class="block text-xs text-slate-600 mb-1">Solución Aplicada</label><input name="solucionAplicada" type="text" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>' +
+            '<div><label class="block text-xs text-slate-600 mb-1">Repuestos Utilizados</label><input name="repuestosUtilizados" type="text" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div></div>' +
+            '<label class="flex items-center gap-3 min-h-[42px] px-3 py-2 rounded-xl bg-sky-50 border border-sky-200 cursor-pointer">' +
+            '<input name="reset_cycle" type="checkbox" checked class="w-4 h-4 accent-[#0F4C81]" />' +
+            '<span class="text-xs font-semibold text-sky-950">Reiniciar ciclo preventivo (reprograma próximo mantenimiento a ' +
+            (eq.frecuenciaPreventivoDias || 90) +
+            ' días desde la fecha de esta intervención)</span></label>' +
+            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+            '<div><label class="block text-xs font-semibold text-slate-700 mb-1">Técnico</label><input name="tecnico" type="text" required value="' + escapeHtml(state.technicianName) + '" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>' +
+            (eq.estado !== 'baja'
+              ? '<div><label class="block text-xs font-semibold text-slate-700 mb-1">Actualizar Estado CUPI</label>' +
+                '<select name="nuevoEstadoEquipo" class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm">' +
+                '<option value="error">Rojo · Error / Falla</option><option value="mantenimiento">Amarillo · En mantenimiento</option><option value="funcionando">Verde · Funcionando</option><option value="sin_cambio">Mantener estado actual</option></select></div>'
+              : '') +
+            '</div>' +
+            '<div class="pt-2 flex flex-col-reverse sm:flex-row gap-3 border-t border-slate-100">' +
+            '<button id="modal-cancel-btn" type="button" class="w-full sm:w-auto min-h-[46px] px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-700">Cancelar</button>' +
+            '<button type="submit" class="w-full sm:flex-1 min-h-[46px] px-4 py-2.5 rounded-xl bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700">Guardar Incidencia</button>' +
+            '</div></form></div></div>';
+
+          document.getElementById('modal-close-btn').addEventListener('click', closeModal);
+          document.getElementById('modal-cancel-btn').addEventListener('click', closeModal);
+
+          var form = document.getElementById('modal-inc-form');
+          form.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            var estInc = form.querySelector('[name="estadoIncidencia"]').value;
+            var fecha = form.querySelector('[name="fecha"]').value;
+            var resetChk = form.querySelector('[name="reset_cycle"]');
+            var record = {
+              id: 'inc-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+              cupi: eq.cupi,
+              fecha: fecha,
+              hora: form.querySelector('[name="hora"]').value,
+              severidad: form.querySelector('[name="severidad"]').value,
+              estadoIncidencia: estInc,
+              titulo: form.querySelector('[name="titulo"]').value.trim(),
+              descripcion: form.querySelector('[name="descripcion"]').value.trim(),
+              solucionAplicada: form.querySelector('[name="solucionAplicada"]').value.trim() || undefined,
+              repuestosUtilizados: form.querySelector('[name="repuestosUtilizados"]').value.trim() || undefined,
+              tecnico: form.querySelector('[name="tecnico"]').value.trim() || state.technicianName,
+              fechaResolucion: estInc === 'resuelta' ? fecha : undefined,
+              createdAt: new Date().toISOString(),
+            };
+
+            state.incidents.unshift(record);
+            var nextEqSel = form.querySelector('[name="nuevoEstadoEquipo"]');
+            var eqChanged = false;
+            if (resetChk && resetChk.checked && eq.estado !== 'baja') {
+              eq.ultimoMantenimiento = fecha;
+              eq.proximoMantenimiento = addDaysIso(fecha, eq.frecuenciaPreventivoDias || 90);
+              eqChanged = true;
+            }
+            if (nextEqSel && nextEqSel.value !== 'sin_cambio' && eq.estado !== 'baja') {
+              eq.estado = nextEqSel.value;
+              eqChanged = true;
+            }
+            if (eqChanged) {
+              eq.updatedAt = new Date().toISOString();
+              eq.updatedBy = record.tecnico;
+            }
+            state.detailTab = 'incidencias';
+
+            await dispatchOperation({
+              id: 'op-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+              action: 'UPSERT_INCIDENCIA',
+              cupi: eq.cupi,
+              data: serializeIncidenciaForSheet(record),
+              equipoUpdate: eqChanged ? serializeEquipoForSheet(eq) : undefined,
+              clientTimestamp: record.createdAt,
+            });
+
+            closeModal();
+            showToast(
+              resetChk && resetChk.checked
+                ? 'Incidencia vinculada a ' + eq.cupi + ' · Próx. mantenimiento: ' + formatShortDate(eq.proximoMantenimiento) + '.'
+                : 'Incidencia vinculada a ' + eq.cupi + '.'
+            );
+            renderAll();
+          });
+        }
+
+        // =========================================================================
+        // 10. INICIALIZACIÓN Y LISTENERS GLOBALES
+        // =========================================================================
+        async function bootstrap() {
+          var saved = await loadLocalStore();
+          if (saved && Array.isArray(saved.equipment)) {
+            state.equipment = saved.equipment;
+            state.maintenances = saved.maintenances || [];
+            state.incidents = saved.incidents || [];
+            state.pendingOps = saved.pendingOps || [];
+            state.lastSyncAt = saved.lastSyncAt || null;
+            state.technicianName = saved.technicianName || 'Operario de Turno';
+            if (saved.sheetsUrl) state.sheetsUrl = saved.sheetsUrl;
+            if (saved.deletePin) state.deletePin = String(saved.deletePin);
+            if (saved.autoReportConfig) state.autoReportConfig = saved.autoReportConfig;
+          } else {
+            var seed = createSeedDatabase();
+            state.equipment = seed.equipment;
+            state.maintenances = seed.maintenances;
+            state.incidents = seed.incidents;
+            await saveLocalOnly();
+          }
+
+          if (state.equipment.length > 0 && !state.selectedCupi) {
+            state.selectedCupi = state.equipment[0].cupi;
+          }
+
+          renderAll();
+
+          // Sincronización automática con Google Sheets si hay conexión
+          if (isEffectiveOnline() && (state.sheetsUrl || '').trim()) {
+            if (state.pendingOps.length > 0) {
+              await syncPendingQueue(true);
+            }
+            await pullFromGoogleSheets(false);
+          }
+
+          // Notificación automática al abrir la app si tiene permisos concedidos
+          var alerts = computeCriticalAlerts();
+          var urgent = alerts.filter(function (a) {
+            return a.severidad === 'critica' || a.severidad === 'advertencia';
+          });
+          if (
+            urgent.length > 0 &&
+            typeof Notification !== 'undefined' &&
+            Notification.permission === 'granted'
+          ) {
+            new Notification('ClimaBase CUPI · Recordatorios de Mantenimiento', {
+              body: 'Hay ' + urgent.length + ' aviso(s) crítico(s) o próximo(s) de mantenimiento preventivo.',
+            });
+          }
+
+          // Exportación automática programada si corresponde al mes en curso
+          var currentMonth = isoToday().slice(0, 7);
+          if (
+            state.autoReportConfig.enabled &&
+            state.autoReportConfig.lastAutoExportMonth !== currentMonth
+          ) {
+            if (state.autoReportConfig.format === 'CSV') {
+              exportEquipmentStatusCSV('todos');
+            } else {
+              exportEquipmentStatusPDF('todos');
+            }
+            state.autoReportConfig.lastAutoExportMonth = currentMonth;
+            await saveLocalOnly();
+          }
+        }
+
+        document.getElementById('brand-home-btn').addEventListener('click', function () {
+          state.mobileShowDetail = false;
+          switchTab('equipos');
+        });
+
+        document.getElementById('btn-new-equipment').addEventListener('click', function () {
+          openEquipmentModal(null);
+        });
+
+        document.getElementById('toast-close').addEventListener('click', function () {
+          document.getElementById('toast-box').classList.add('hidden');
+        });
+
+        document.getElementById('btn-banner-sync').addEventListener('click', async function () {
+          await syncPendingQueue(false);
+        });
+
+        document.getElementById('import-json-input').addEventListener('change', async function (e) {
+          var file = e.target.files && e.target.files[0];
+          await handleImportJsonFile(file);
+          e.target.value = '';
+        });
+
+        document.querySelectorAll('[data-nav-tab]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var target = btn.getAttribute('data-nav-tab');
+            if (target === 'equipos') state.mobileShowDetail = false;
+            switchTab(target);
+          });
+        });
+
+        window.addEventListener('online', async function () {
+          state.isOnline = true;
+          updateNavAndStatusBars();
+          if (!state.simulatedOffline && (state.sheetsUrl || '').trim()) {
+            if (state.pendingOps.length > 0) {
+              await syncPendingQueue(false);
+            } else {
+              await pullFromGoogleSheets(false);
+            }
+          }
+        });
+
+        window.addEventListener('offline', function () {
+          state.isOnline = false;
+          renderAll();
+        });
+
+        bootstrap();
+      })();
+    </script>
+      <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('./sw.js').catch(function (err) {
+            console.warn('Error registrando Service Worker:', err);
+          });
+        });
+      }
+    </script>
+  </body>
+</html>
