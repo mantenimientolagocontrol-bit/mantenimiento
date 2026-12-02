@@ -1,31 +1,19 @@
 {
-  "name": "Electricidad Control — Hospital",
-  "short_name": "Electricidad",
-  "description": "Sistema de control técnico de ascensores, generadores, transferencias, UPS y tableros hospitalarios.",
+  "name": "ClimaBase CUPI · Gestión de Climatización",
+  "short_name": "ClimaBase",
+  "description": "Gestión de equipos de climatización y refrigeración por código CUPI",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0b0e14",
-  "theme_color": "#0b0e14",
+  "background_color": "#F4F6F9",
+  "theme_color": "#0F4C81",
   "icons": [
     {
-      "src": "./icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "./icon-512.png",
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230F4C81'/%3E%3Cg stroke='%23ffffff' stroke-width='28' stroke-linecap='round' fill='none'%3E%3Cline x1='256' y1='96' x2='256' y2='416'/%3E%3Cline x1='117' y1='176' x2='395' y2='336'/%3E%3Cline x1='117' y1='336' x2='395' y2='176'/%3E%3Cpolyline points='216,136 256,176 296,136'/%3E%3Cpolyline points='216,376 256,336 296,376'/%3E%3Cpolyline points='136,226 186,216 176,166'/%3E%3Cpolyline points='376,286 326,296 336,346'/%3E%3Cpolyline points='176,346 186,296 136,286'/%3E%3Cpolyline points='336,166 326,216 376,226'/%3E%3C/g%3E%3C/svg%3E",
       "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "./icon.svg",
-      "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any"
+      "purpose": "any maskable"
     }
   ]
 }
