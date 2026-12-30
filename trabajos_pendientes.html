@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seguimiento de Trabajos y Trámites</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .badge-proceso-admin { background-color: #fef9c3; border-left: 8px solid #eab308; }
+        .badge-en-proceso { background-color: #e0f2fe; border-left: 8px solid #0284c7; }
+        .badge-atrasado { background-color: #ffedd5; border-left: 8px solid #f97316; }
+        .badge-en-espera { background-color: #f3e8ff; border-left: 8px solid #a855f7; }
+        .badge-finalizado { background-color: #dcfce7; border-left: 8px solid #22c55e; }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen pb-12">
+
+    <!-- Header Navigation -->
+    <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <i class="fa-solid fa-clipboard-list text-2xl text-blue-400"></i>
+                <h1 class="text-xl font-bold tracking-wide">Seguimiento de Trabajos</h1>
+            </div>
+            
+            <div class="flex flex-wrap items-center gap-3">
+                <button onclick="openNewModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-lg font-semibold shadow-md flex items-center gap-2 transition transform active:scale-95">
+                    <i class="fa-solid fa-plus"></i> Nuevo Trabajo
+                </button>
+                <div class="h-6 w-px bg-slate-700 hidden sm:block"></div>
+                <button onclick="exportData()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs px-3 py-2 rounded flex items-center gap-1 border border-slate-700">
+                    <i class="fa-solid fa-download"></i> Respaldar
+                </button>
+                <label class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs px-3 py-2 rounded flex items-center gap-1 border border-slate-700 cursor-pointer">
+                    <i class="fa-solid fa-upload"></i> Restaurar
+                    <input type="file" id="importFile" accept=".json" onchange="importData(event)" class="hidden">
+                </label>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-6xl mx-auto px-4 mt-8">
+
+        <!-- Tabs Navigation -->
+        <div class="flex border-b border-slate-300 mb-6 bg-white rounded-t-lg px-4 pt-2 shadow-sm">
+            <button id="tab-active-btn" onclick="switchTab('active')" class="py-3 px-6 font-semibold border-b-2 border-blue-600 text-blue-600 flex items-center gap-2">
+                <i class="fa-solid fa-list-check"></i> Activos (<span id="active-count">0</span>)
+            </button>
+            <button id="tab-finished-btn" onclick="switchTab('finished')" class="py-3 px-6 font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-2">
+                <i class="fa-solid fa-box-archive"></i> Finalizados / Archivados (<span id="finished-count">0</span>)
+            </button>
+        </div>
+
+        <!-- Legend / Reference Colors -->
+        <div class="bg-white p-4 rounded-lg shadow-sm border border-slate-200 mb-6">
+            <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Referencia de Estados Visuales</h2>
+            <div class="flex flex-wrap gap-3 text-xs font-medium">
+                <span class="px-2.5 py-1 rounded bg-yellow-100 text-yellow-800 border-l-4 border-yellow-500">Proceso Administrativo</span>
+                <span class="px-2.5 py-1 rounded bg-sky-100 text-sky-800 border-l-4 border-sky-500">En Proceso</span>
+                <span class="px-2.5 py-1 rounded bg-orange-100 text-orange-800 border-l-4 border-orange-500">Atrasado</span>
+                <span class="px-2.5 py-1 rounded bg-purple-100 text-purple-800 border-l-4 border-purple-500">En Espera (Mat/MO/Prov)</span>
+                <span class="px-2.5 py-1 rounded bg-emerald-100 text-emerald-800 border-l-4 border-emerald-500">Finalizado</span>
+            </div>
+        </div>
+
+        <!-- Cards Container -->
+        <div id="cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- Dynamic cards rendered here -->
+        </div>
+
+        <!-- Empty State -->
+        <div id="empty-state" class="hidden text-center py-16 bg-white rounded-lg border border-dashed border-slate-300">
+            <i class="fa-solid fa-folder-open text-4xl text-slate-300 mb-3"></i>
+            <p class="text-slate-500 font-medium">No hay trabajos registrados en esta sección.</p>
+            <button onclick="openNewModal()" class="mt-4 text-sm text-blue-600 font-semibold hover:underline">
+                + Cargar el primer trabajo
+            </button>
+        </div>
+    </main>
+
+    <!-- EDIT / CREATE MODAL -->
+    <div id="job-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+            
+            <!-- Modal Header -->
+            <div class="bg-slate-900 text-white px-6 py-4 flex justify-between items-center">
+                <h3 id="modal-title" class="text-lg font-bold">Ficha de Trabajo</h3>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-white text-xl">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Modal Form Body -->
+            <form id="job-form" onsubmit="saveJob(event)" class="p-6 overflow-y-auto space-y-6 flex-1">
+                <input type="hidden" id="field-id">
+
+                <!-- Basic Info Section -->
+                <div class="space-y-4">
+                    <h4 class="text-sm font-bold text-slate-500 uppercase tracking-wider border-b pb-1">Datos Principales</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="md:col-span-2">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Título del Trabajo *</label>
+                            <input type="text" id="field-titulo" required class="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-blue-500 outline-none text-sm" placeholder="Ej: Reparación Tablero Principal">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Fecha Inicio *</label>
+                            <input type="date" id="field-fecha" required class="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Leyenda / Descripción Breve</label>
+                        <textarea id="field-leyenda" rows="2" class="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-blue-500 outline-none text-sm" placeholder="Detalles de la tarea o falla a intervenir..."></textarea>
+                    </div>
+                </div>
+
+                <!-- Administrative Status & Tracking Section -->
+                <div class="space-y-4 pt-2">
+                    <h4 class="text-sm font-bold text-slate-500 uppercase tracking-wider border-b pb-1">Seguimiento Administrativo</h4>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-2">
+                            <span class="text-xs font-bold text-slate-700 block">1. Pedido Formal del Servicio</span>
+                            <div class="grid grid-cols-2 gap-2">
+                                <input type="date" id="field-fechaPedidoFormal" class="px-2 py-1 border rounded text-xs bg-white">
+                                <select id="field-medioPedidoFormal" onchange="toggleNotaFormal()" class="px-2 py-1 border rounded text-xs bg-white">
+                                    <option value="">Medio...</option>
+                                    <option value="papel">Papel</option>
+                                    <option value="sistema">Sistema</option>
+                                </select>
+                            </div>
+                            <input type="text" id="field-numNotaFormal" placeholder="N° NOTA" class="w-full px-2 py-1 border rounded text-xs bg-white hidden">
+                        </div>
+
+                        <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-2">
+                            <span class="text-xs font-bold text-slate-700 block">2. Pedido de Mantenimiento</span>
+                            <div class="grid grid-cols-2 gap-2">
+                                <input type="text" id="field-numNotaServicio" placeholder="N° NOTA" class="px-2 py-1 border rounded text-xs bg-white">
+                                <input type="text" id="field-numPedidoServicio" placeholder="N° Pedido Serv." class="px-2 py-1 border rounded text-xs bg-white">
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-2">
+                            <span class="text-xs font-bold text-slate-700 block">3. Pedido CEDIM</span>
+                            <div class="grid grid-cols-2 gap-2">
+                                <input type="date" id="field-fechaCEDIM" class="px-2 py-1 border rounded text-xs bg-white">
+                                <input type="text" id="field-numNotaCEDIM" placeholder="N° NOTA CEDIM" class="px-2 py-1 border rounded text-xs bg-white">
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-2">
+                            <span class="text-xs font-bold text-slate-700 block">4. Expediente</span>
+                            <div class="grid grid-cols-2 gap-2">
+                                <input type="date" id="field-fechaExpediente" class="px-2 py-1 border rounded text-xs bg-white">
+                                <input type="text" id="field-numExpediente" placeholder="N° Expediente" class="px-2 py-1 border rounded text-xs bg-white">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-2">
+                            <span class="text-xs font-bold text-slate-700 block">5. Modalidad de Compra</span>
+                            <div class="grid grid-cols-2 gap-2">
+                                <input type="date" id="field-fechaCompra" class="px-2 py-1 border rounded text-xs bg-white">
+                                <select id="field-tipoCompra" class="px-2 py-1 border rounded text-xs bg-white">
+                                    <option value="">Tipo...</option>
+                                    <option value="Compra Directa (s.p.)">Compra Directa (s.p.)</option>
+                                    <option value="Compra Directa (c.p.)">Compra Directa (c.p.)</option>
+                                    <option value="Licitación">Licitación</option>
+                                    <option value="Caja Chica">Caja Chica</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-2">
+                            <span class="text-xs font-bold text-slate-700 block">6. Orden de Compra (O.C.)</span>
+                            <div class="grid grid-cols-2 gap-2">
+                                <input type="date" id="field-fechaOC" class="px-2 py-1 border rounded text-xs bg-white">
+                                <input type="text" id="field-numOC" placeholder="N° O.C." class="px-2 py-1 border rounded text-xs bg-white">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Observaciones -->
+                <div class="space-y-2 pt-2">
+                    <h4 class="text-sm font-bold text-slate-500 uppercase tracking-wider border-b pb-1">Observaciones / Novedades</h4>
+                    <div>
+                        <textarea id="field-observaciones" rows="3" class="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-blue-500 outline-none text-sm bg-slate-50" placeholder="Anotaciones generales, repuestos faltantes, historial o notas de seguimiento..."></textarea>
+                    </div>
+                </div>
+
+                <!-- Estado del Trabajo -->
+                <div class="bg-slate-100 p-4 rounded-lg border border-slate-300 space-y-3">
+                    <label class="block text-xs font-bold text-slate-900 uppercase tracking-wider">Estado del Trabajo *</label>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <select id="field-estado" required onchange="toggleEsperaMotivo()" class="px-3 py-2 border rounded-md text-sm font-semibold bg-white text-slate-800">
+                            <option value="proceso-admin">Proceso Administrativo (Amarillo)</option>
+                            <option value="en-proceso">En Proceso (Celeste)</option>
+                            <option value="atrasado">Atrasado (Naranja)</option>
+                            <option value="en-espera">En Espera (Púrpura)</option>
+                            <option value="finalizado">Finalizado (Verde - Archiva)</option>
+                        </select>
+
+                        <select id="field-esperaMotivo" class="px-3 py-2 border rounded-md text-sm bg-white text-slate-800 hidden">
+                            <option value="Materiales">En espera por: Materiales</option>
+                            <option value="Mano de obra">En espera por: Mano de Obra</option>
+                            <option value="Proveedor">En espera por: Proveedor</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Modal Footer -->
+                <div class="flex justify-between items-center pt-4 border-t">
+                    <button type="button" id="delete-btn" onclick="deleteJob()" class="text-red-600 hover:text-red-800 text-xs font-bold flex items-center gap-1">
+                        <i class="fa-solid fa-trash"></i> Eliminar Trabajo
+                    </button>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-md text-sm font-medium hover:bg-slate-100">Cancelar</button>
+                        <button type="submit" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-sm font-bold shadow-md">Guardar</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        const API_URL = 'https://script.google.com/macros/s/AKfycbw_mOUwqsa1JTaT34Ra2IQh7I-dYBDFiO_OQ2Thtp5TFG86SEVnZ5GAOPeR47ZfdAHc/exec';
+        const STORAGE_KEY = 'hospital_jobs_db';
+
+        let jobs = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+        let currentTab = 'active';
+        let isSyncing = false;
+
+        function setSyncStatus(message, tone = 'info') {
+            let bar = document.getElementById('sync-status-bar');
+            if (!bar) {
+                bar = document.createElement('div');
+                bar.id = 'sync-status-bar';
+                bar.className = 'max-w-6xl mx-auto px-4 mt-4';
+                const main = document.querySelector('main');
+                if (main) main.prepend(bar);
+            }
+            const palette = {
+                info: 'bg-sky-50 text-sky-800 border-sky-200',
+                ok: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+                warn: 'bg-amber-50 text-amber-800 border-amber-200',
+                error: 'bg-red-50 text-red-800 border-red-200'
+            };
+            bar.innerHTML = `
+                <div class="text-xs font-medium px-3 py-2 rounded-lg border flex items-center justify-between ${palette[tone] || palette.info}">
+                    <span><i class="fa-solid fa-cloud-arrow-up mr-2"></i>${escapeHtml(message)}</span>
+                    <button type="button" onclick="loadJobsFromSheet(true)" class="underline font-semibold ml-4">Actualizar</button>
+                </div>
+            `;
+        }
+
+        function saveToStorage() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(jobs));
+        }
+
+        async function apiGetJobs() {
+            const res = await fetch(API_URL, { method: 'GET', cache: 'no-store' });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const json = await res.json();
+            if (!json || json.ok !== true || !Array.isArray(json.data)) {
+                throw new Error(json?.error || 'Respuesta inválida de Apps Script');
+            }
+            return json.data;
+        }
+
+        async function apiPost(payload) {
+            const res = await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(payload)
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const json = await res.json();
+            if (!json || json.ok !== true || !Array.isArray(json.data)) {
+                throw new Error(json?.error || 'Error al guardar en la planilla');
+            }
+            return json.data;
+        }
+
+        async function loadJobsFromSheet(showFeedback = false) {
+            if (isSyncing) return;
+            isSyncing = true;
+            if (showFeedback) setSyncStatus('Sincronizando con Google Sheets...', 'info');
+            try {
+                const remoteJobs = await apiGetJobs();
+                jobs = remoteJobs;
+                saveToStorage();
+                renderJobs();
+                setSyncStatus('Sincronizado con Google Sheets.', 'ok');
+            } catch (err) {
+                console.error(err);
+                renderJobs();
+                setSyncStatus('Sin conexión con la planilla (mostrando copia local). ' + err.message, 'warn');
+            } finally {
+                isSyncing = false;
+            }
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.getElementById('tab-active-btn').className = tab === 'active' 
+                ? 'py-3 px-6 font-semibold border-b-2 border-blue-600 text-blue-600 flex items-center gap-2' 
+                : 'py-3 px-6 font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-2';
+            
+            document.getElementById('tab-finished-btn').className = tab === 'finished' 
+                ? 'py-3 px-6 font-semibold border-b-2 border-blue-600 text-blue-600 flex items-center gap-2' 
+                : 'py-3 px-6 font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-2';
+            
+            renderJobs();
+        }
+
+        function renderJobs() {
+            const grid = document.getElementById('cards-grid');
+            const emptyState = document.getElementById('empty-state');
+            grid.innerHTML = '';
+
+            const activeJobs = jobs.filter(j => j.estado !== 'finalizado');
+            const finishedJobs = jobs.filter(j => j.estado === 'finalizado');
+
+            document.getElementById('active-count').innerText = activeJobs.length;
+            document.getElementById('finished-count').innerText = finishedJobs.length;
+
+            const displayJobs = currentTab === 'active' ? activeJobs : finishedJobs;
+
+            if (displayJobs.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            } else {
+                emptyState.classList.add('hidden');
+            }
+
+            displayJobs.forEach(job => {
+                grid.appendChild(createCardElement(job));
+            });
+        }
+
+        function getStatusBadgeClass(estado) {
+            switch (estado) {
+                case 'proceso-admin': return 'badge-proceso-admin';
+                case 'en-proceso': return 'badge-en-proceso';
+                case 'atrasado': return 'badge-atrasado';
+                case 'en-espera': return 'badge-en-espera';
+                case 'finalizado': return 'badge-finalizado';
+                default: return 'bg-white';
+            }
+        }
+
+        function getStatusText(job) {
+            switch (job.estado) {
+                case 'proceso-admin': return 'Proceso Admin.';
+                case 'en-proceso': return 'En Proceso';
+                case 'atrasado': return 'Atrasado';
+                case 'en-espera': return `En Espera (${job.esperaMotivo || 'Gral'})`;
+                case 'finalizado': return 'Finalizado';
+                default: return job.estado;
+            }
+        }
+
+        function createCardElement(job) {
+            const card = document.createElement('div');
+            const badgeClass = getStatusBadgeClass(job.estado);
+            card.className = `${badgeClass} rounded-lg p-5 shadow-sm border border-slate-300/80 flex flex-col justify-between transition hover:shadow-md`;
+
+            card.innerHTML = `
+                <div>
+                    <div class="flex justify-between items-start mb-2 gap-2">
+                        <h3 class="font-bold text-slate-900 text-base leading-snug">${escapeHtml(job.titulo)}</h3>
+                        <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded bg-white/90 border border-slate-300 text-slate-700 shrink-0 shadow-sm">
+                            ${getStatusText(job)}
+                        </span>
+                    </div>
+                    
+                    <p class="text-xs text-slate-600 mb-3 flex items-center gap-1 font-medium">
+                        <i class="fa-regular fa-calendar"></i> ${job.fecha || 'Sin fecha'}
+                    </p>
+
+                    <p class="text-sm text-slate-700 line-clamp-3 mb-4">
+                        ${job.leyenda ? escapeHtml(job.leyenda) : '<span class="italic text-slate-400">Sin leyenda descriptiva</span>'}
+                    </p>
+                </div>
+
+                <div class="pt-3 border-t border-slate-300/60 flex justify-end">
+                    <button onclick="openEditModal('${job.id}')" class="w-full sm:w-auto bg-slate-900 hover:bg-slate-800 text-white text-xs px-4 py-2 rounded font-semibold flex items-center justify-center gap-2 shadow">
+                        <i class="fa-solid fa-pen-to-square"></i> Ver / Editar
+                    </button>
+                </div>
+            `;
+            return card;
+        }
+
+        function toggleNotaFormal() {
+            const medio = document.getElementById('field-medioPedidoFormal').value;
+            const notaInput = document.getElementById('field-numNotaFormal');
+            if (medio === 'sistema') {
+                notaInput.classList.remove('hidden');
+            } else {
+                notaInput.classList.add('hidden');
+            }
+        }
+
+        function toggleEsperaMotivo() {
+            const estado = document.getElementById('field-estado').value;
+            const esperaMotivoSelect = document.getElementById('field-esperaMotivo');
+            if (estado === 'en-espera') {
+                esperaMotivoSelect.classList.remove('hidden');
+            } else {
+                esperaMotivoSelect.classList.add('hidden');
+            }
+        }
+
+        function openNewModal() {
+            document.getElementById('job-form').reset();
+            document.getElementById('field-id').value = '';
+            document.getElementById('modal-title').innerText = 'Nuevo Trabajo';
+            document.getElementById('field-fecha').value = new Date().toISOString().split('T')[0];
+            document.getElementById('field-estado').value = 'proceso-admin';
+            document.getElementById('field-medioPedidoFormal').value = '';
+            document.getElementById('delete-btn').classList.add('hidden');
+            toggleNotaFormal();
+            toggleEsperaMotivo();
+            document.getElementById('job-modal').classList.remove('hidden');
+        }
+
+        function openEditModal(id) {
+            const job = jobs.find(j => j.id === id);
+            if (!job) return;
+
+            document.getElementById('modal-title').innerText = 'Ficha / Seguimiento de Trabajo';
+            document.getElementById('field-id').value = job.id;
+            document.getElementById('field-titulo').value = job.titulo || '';
+            document.getElementById('field-fecha').value = job.fecha || '';
+            document.getElementById('field-leyenda').value = job.leyenda || '';
+            
+            document.getElementById('field-fechaPedidoFormal').value = job.fechaPedidoFormal || '';
+            document.getElementById('field-medioPedidoFormal').value = job.medioPedidoFormal || (job.numNotaFormal ? 'sistema' : '');
+            document.getElementById('field-numNotaFormal').value = job.numNotaFormal || '';
+            document.getElementById('field-numNotaServicio').value = job.numNotaServicio || '';
+            document.getElementById('field-numPedidoServicio').value = job.numPedidoServicio || '';
+            document.getElementById('field-fechaCEDIM').value = job.fechaCEDIM || '';
+            document.getElementById('field-numNotaCEDIM').value = job.numNotaCEDIM || '';
+            document.getElementById('field-fechaExpediente').value = job.fechaExpediente || '';
+            document.getElementById('field-numExpediente').value = job.numExpediente || '';
+            document.getElementById('field-fechaCompra').value = job.fechaCompra || '';
+            document.getElementById('field-tipoCompra').value = job.tipoCompra || '';
+            document.getElementById('field-fechaOC').value = job.fechaOC || '';
+            document.getElementById('field-numOC').value = job.numOC || '';
+            document.getElementById('field-observaciones').value = job.observaciones || '';
+            
+            document.getElementById('field-estado').value = job.estado || 'proceso-admin';
+            document.getElementById('field-esperaMotivo').value = job.esperaMotivo || 'Materiales';
+
+            toggleNotaFormal();
+            toggleEsperaMotivo();
+            document.getElementById('delete-btn').classList.remove('hidden');
+            document.getElementById('job-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('job-modal').classList.add('hidden');
+        }
+
+        async function saveJob(e) {
+            e.preventDefault();
+            const id = document.getElementById('field-id').value;
+            const medioPedidoFormal = document.getElementById('field-medioPedidoFormal').value;
+
+            const jobData = {
+                id: id || Date.now().toString(),
+                titulo: document.getElementById('field-titulo').value,
+                fecha: document.getElementById('field-fecha').value,
+                leyenda: document.getElementById('field-leyenda').value,
+                fechaPedidoFormal: document.getElementById('field-fechaPedidoFormal').value,
+                medioPedidoFormal: medioPedidoFormal,
+                numNotaFormal: medioPedidoFormal === 'sistema' ? document.getElementById('field-numNotaFormal').value : '',
+                numNotaServicio: document.getElementById('field-numNotaServicio').value,
+                numPedidoServicio: document.getElementById('field-numPedidoServicio').value,
+                fechaCEDIM: document.getElementById('field-fechaCEDIM').value,
+                numNotaCEDIM: document.getElementById('field-numNotaCEDIM').value,
+                fechaExpediente: document.getElementById('field-fechaExpediente').value,
+                numExpediente: document.getElementById('field-numExpediente').value,
+                fechaCompra: document.getElementById('field-fechaCompra').value,
+                tipoCompra: document.getElementById('field-tipoCompra').value,
+                fechaOC: document.getElementById('field-fechaOC').value,
+                numOC: document.getElementById('field-numOC').value,
+                observaciones: document.getElementById('field-observaciones').value,
+                estado: document.getElementById('field-estado').value,
+                esperaMotivo: document.getElementById('field-esperaMotivo').value
+            };
+
+            if (id) {
+                const index = jobs.findIndex(j => j.id === id);
+                if (index !== -1) jobs[index] = jobData;
+            } else {
+                jobs.unshift(jobData);
+            }
+
+            saveToStorage();
+            renderJobs();
+            closeModal();
+
+            setSyncStatus('Guardando cambios en Google Sheets...', 'info');
+            try {
+                jobs = await apiPost({ action: 'save', job: jobData });
+                saveToStorage();
+                renderJobs();
+                setSyncStatus('Guardado en Google Sheets.', 'ok');
+            } catch (err) {
+                console.error(err);
+                setSyncStatus('Guardado local; falló el envío a Sheets: ' + err.message, 'error');
+            }
+        }
+
+        async function deleteJob() {
+            const id = document.getElementById('field-id').value;
+            if (!id || !confirm('¿Está seguro de eliminar este trabajo?')) return;
+
+            jobs = jobs.filter(j => j.id !== id);
+            saveToStorage();
+            renderJobs();
+            closeModal();
+
+            setSyncStatus('Eliminando registro en Google Sheets...', 'info');
+            try {
+                jobs = await apiPost({ action: 'delete', id });
+                saveToStorage();
+                renderJobs();
+                setSyncStatus('Eliminado en Google Sheets.', 'ok');
+            } catch (err) {
+                console.error(err);
+                setSyncStatus('Eliminado local; falló el borrado en Sheets: ' + err.message, 'error');
+            }
+        }
+
+        function exportData() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(jobs, null, 2));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `seguimiento_trabajos_${new Date().toISOString().split('T')[0]}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+        }
+
+        function importData(event) {
+            const fileReader = new FileReader();
+            fileReader.onload = async function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (!Array.isArray(imported)) {
+                        alert('El archivo no contiene un formato válido.');
+                        return;
+                    }
+                    jobs = imported;
+                    saveToStorage();
+                    renderJobs();
+                    setSyncStatus('Restaurando respaldo en Google Sheets...', 'info');
+                    try {
+                        jobs = await apiPost({ action: 'replace', jobs: imported });
+                        saveToStorage();
+                        renderJobs();
+                        setSyncStatus('Respaldo restaurado en Google Sheets.', 'ok');
+                        alert('Copia de respaldo cargada y sincronizada exitosamente.');
+                    } catch (err) {
+                        console.error(err);
+                        setSyncStatus('Respaldo cargado local; falló la sincronización: ' + err.message, 'error');
+                        alert('Copia cargada localmente, pero no se pudo sincronizar con Sheets.');
+                    }
+                } catch (err) {
+                    alert('Error al leer el archivo JSON.');
+                }
+            };
+            if (event.target.files[0]) {
+                fileReader.readAsText(event.target.files[0]);
+            }
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        }
+
+        // Initialize application
+        renderJobs();
+        loadJobsFromSheet(true);
+    </script>
+</body>
+</html>
